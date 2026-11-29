@@ -141,7 +141,7 @@ resource "helm_release" "pelican_k8s" {
   name       = "pelican-k8s"
   repository = "oci://ghcr.io/claiyc/pelican-k8s/charts"
   chart      = "pelican-k8s"
-  version    = "2.2.1"
+  version    = "2.4.2"
   namespace  = var.pelican_system_ns
 
   values = [templatefile("${path.module}/templates/pelican-k8s.values.tftpl", {
