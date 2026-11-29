@@ -1,5 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>profiidev/renovate-config"],
-  "ignoreDeps": ["data.forgejo.org/forgejo/runner", "forgejo", "postgresql"]
+  "packageRules": [
+    {
+      "description": "helm_release version must stay plain semver, digest pin breaks it",
+      "matchManagers": ["terraform"],
+      "matchDepTypes": ["helm_release"],
+      "pinDigests": false
+    }
+  ]
 }
