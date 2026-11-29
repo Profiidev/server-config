@@ -86,7 +86,7 @@ resource "kubernetes_deployment_v1" "gitlab_webhook_th" {
         # limiter needs redis reachable, connect() retries forever otherwise
         container {
           name              = "redis"
-          image             = "redis:7-alpine"
+          image             = "redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
           image_pull_policy = "IfNotPresent"
           args              = ["--save", "", "--appendonly", "no", "--bind", "127.0.0.1"]
         }
