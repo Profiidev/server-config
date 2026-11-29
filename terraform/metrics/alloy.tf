@@ -111,3 +111,19 @@ spec:
       - ${var.cloudflare_ca_cert_var}
   YAML
 }
+
+# Token for alloy's SA, referenced by kube-prometheus-stack control-plane ServiceMonitors (crd/templates/kube-prom.values.tftpl)
+resource "kubectl_manifest" "alloy_sa_token" {
+  yaml_body = <<YAML
+apiVersion: v1
+kind: Secret
+metadata:
+  name: alloy-sa-token
+  namespace: ${var.metrics_ns}
+  annotations:
+    kubernetes.io/service-account.name: alloy
+type: kubernetes.io/service-account-token
+YAML
+
+  depends_on = [helm_release.alloy]
+}

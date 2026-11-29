@@ -24,10 +24,37 @@ prometheusOperator:
 prometheus:
   enabled: false
 
+# chart >=94 dropped bearerTokenFile; Alloy (not Prometheus) scrapes these, so use its SA token Secret
+kubeApiServer:
+  serviceMonitor:
+    authorization: &alloyAuth
+      type: Bearer
+      credentials:
+        name: alloy-sa-token # created next to alloy in metrics/alloy.tf
+        key: token
+
+kubeControllerManager:
+  serviceMonitor:
+    authorization: *alloyAuth
+
+kubeScheduler:
+  serviceMonitor:
+    authorization: *alloyAuth
+
+kubeEtcd:
+  serviceMonitor:
+    authorization: *alloyAuth
+
+coreDns:
+  serviceMonitor:
+    authorization: *alloyAuth
+
 kubeProxy:
   service:
     selector:
       component: kube-proxy
+  serviceMonitor:
+    authorization: *alloyAuth
 
 nodeExporter:
   operatingSystems:
@@ -39,3 +66,4 @@ nodeExporter:
 kubelet:
   serviceMonitor:
     interval: 60s
+    authorization: *alloyAuth
