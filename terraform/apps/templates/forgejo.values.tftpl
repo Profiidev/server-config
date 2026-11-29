@@ -1,5 +1,7 @@
 image:
-  tag: 16.0.3
+  # chart defaults to Forgejo LTS; pin latest stable here (bumped by renovate.json customManagers)
+  # renovate: datasource=docker depName=code.forgejo.org/forgejo/forgejo
+  tag: 17.0.2
 
 service:
   ssh:
@@ -120,7 +122,7 @@ gitea:
       INSTALL_LOCK: true
 
     oauth2_client:
-      REHISTER_EMAIL_CONFIRM: false
+      REGISTER_EMAIL_CONFIRM: false
       OPENID_CONNECT_SCOPES: "profile email"
       ENABLE_AUTO_REGISTRATION: true
       USERNAME: name

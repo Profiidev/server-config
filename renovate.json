@@ -7,6 +7,22 @@
       "matchManagers": ["terraform"],
       "matchDepTypes": ["helm_release"],
       "pinDigests": false
+    },
+    {
+      "description": "chart appends -rootless to image.tag, digest pin breaks it",
+      "matchManagers": ["custom.regex"],
+      "matchPackageNames": ["code.forgejo.org/forgejo/forgejo"],
+      "pinDigests": false
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Docker tags in terraform helm values templates",
+      "customType": "regex",
+      "managerFilePatterns": ["/\\.tftpl$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*tag: (?<currentValue>\\S+)"
+      ]
     }
   ]
 }
