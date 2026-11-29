@@ -2,7 +2,7 @@ resource "helm_release" "grafana" {
   name       = "grafana"
   repository = "oci://ghcr.io/grafana-community/helm-charts"
   chart      = "grafana"
-  version    = "12.11.2"
+  version    = "14.6.1"
   namespace  = var.metrics_ns
 
   values = [templatefile("${path.module}/templates/grafana.values.tftpl", {
