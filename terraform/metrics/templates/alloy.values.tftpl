@@ -2,6 +2,10 @@ serviceMonitor:
   enabled: true
   interval: 60s
 
+serviceAccount:
+  create: false
+  name: alloy-metrics # created in alloy.tf
+
 controller:
   type: "deployment"
 

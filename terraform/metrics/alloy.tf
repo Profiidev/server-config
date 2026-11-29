@@ -8,6 +8,8 @@ resource "helm_release" "alloy" {
   values = [templatefile("${path.module}/templates/alloy.values.tftpl", {
     ca_hash = local.ca_hash
   })]
+
+  depends_on = [kubectl_manifest.alloy_sa_token]
 }
 
 resource "kubectl_manifest" "alloy_proxy_secrets" {
@@ -112,6 +114,18 @@ spec:
   YAML
 }
 
+# Terraform owns alloy's SA so its token Secret exists before alloy starts:
+# alloy caches "secret not found" for ServiceMonitor authorization and never retries.
+resource "kubectl_manifest" "alloy_sa" {
+  yaml_body = <<YAML
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: alloy-metrics
+  namespace: ${var.metrics_ns}
+YAML
+}
+
 # Token for alloy's SA, referenced by kube-prometheus-stack control-plane ServiceMonitors (crd/templates/kube-prom.values.tftpl)
 resource "kubectl_manifest" "alloy_sa_token" {
   yaml_body = <<YAML
@@ -121,9 +135,9 @@ metadata:
   name: alloy-sa-token
   namespace: ${var.metrics_ns}
   annotations:
-    kubernetes.io/service-account.name: alloy
+    kubernetes.io/service-account.name: alloy-metrics
 type: kubernetes.io/service-account-token
 YAML
 
-  depends_on = [helm_release.alloy]
+  depends_on = [kubectl_manifest.alloy_sa]
 }

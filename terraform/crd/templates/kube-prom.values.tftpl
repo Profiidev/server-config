@@ -30,7 +30,7 @@ kubeApiServer:
     authorization: &alloyAuth
       type: Bearer
       credentials:
-        name: alloy-sa-token # created next to alloy in metrics/alloy.tf
+        name: alloy-sa-token # token of SA alloy-metrics, metrics/alloy.tf
         key: token
 
 kubeControllerManager:
