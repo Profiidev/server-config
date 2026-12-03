@@ -30,16 +30,19 @@
         {
           name = "node1";
           ip = "10.0.0.1";
+          publicIp = "31.70.85.239";
           master = true;
         }
         {
           name = "node2";
           ip = "10.0.0.2";
+          publicIp = "31.70.89.203";
           master = false;
         }
         {
           name = "node3";
           ip = "10.0.0.3";
+          publicIp = "31.70.89.205";
           master = false;
         }
       ];

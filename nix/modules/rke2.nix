@@ -52,6 +52,10 @@ let
       - "peer-advertise-ip=${host.ip}"
     ingress-controller: traefik
     bind-address: ${host.ip}
+    # Tailscale operator advertises the ExternalIP as the connector's static endpoint
+    node-external-ip: ${host.publicIp}
+    # rke2 defaults advertise-address to node-external-ip; the supervisor only binds the internal IP
+    advertise-address: ${host.ip}
     tls-san:
       - 10.0.0.1
       - 10.0.0.2
@@ -101,6 +105,10 @@ in
     description = "etcd user";
     group = "etcd";
   };
+
+  networking.firewall.allowedUDPPorts = [
+    30041 # Tailscale connector static endpoint (NodePort)
+  ];
 
   networking.firewall.allowedTCPPorts = [
     6443 # Kubernetes API server

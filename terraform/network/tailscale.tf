@@ -8,7 +8,7 @@ resource "helm_release" "tailscale" {
   name       = "tailscale"
   repository = "https://pkgs.tailscale.com/helmcharts"
   chart      = "tailscale-operator"
-  version    = "1.104.7"
+  version    = "1.106.3"
   namespace  = var.tailscale_ns
 
   values = [templatefile("${path.module}/templates/tailscale.values.tftpl", {
@@ -80,6 +80,24 @@ spec:
   depends_on = [kubernetes_namespace.tailscale]
 }
 
+# Calico's pod SNAT randomizes source ports (hard NAT), so peers never connect directly
+# and fall back to DERP; a fixed NodePort on the nodes' ExternalIPs gives a reachable endpoint
+resource "kubectl_manifest" "tailscale_proxy_class" {
+  yaml_body = <<YAML
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: static-endpoints
+spec:
+  staticEndpoints:
+    nodePort:
+      ports:
+        - port: 30041
+  YAML
+
+  depends_on = [helm_release.tailscale]
+}
+
 resource "kubectl_manifest" "tailscale_crd" {
   yaml_body = <<YAML
 apiVersion: tailscale.com/v1alpha1
@@ -88,6 +106,7 @@ metadata:
   name: tailscale-connector
   namespace: ${var.tailscale_ns}
 spec:
+  proxyClass: static-endpoints
   hostname: "ubuntu"
   exitNode: true
   subnetRouter:
@@ -96,5 +115,5 @@ spec:
       - "10.43.0.0/16"
   YAML
 
-  depends_on = [kubernetes_namespace.tailscale, helm_release.tailscale]
+  depends_on = [kubernetes_namespace.tailscale, helm_release.tailscale, kubectl_manifest.tailscale_proxy_class]
 }

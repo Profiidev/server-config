@@ -173,7 +173,7 @@ spec:
 
 resource "kubectl_manifest" "pelican_sftp_route" {
   yaml_body = <<YAML
-apiVersion: gateway.networking.k8s.io/v1alpha2
+apiVersion: gateway.networking.k8s.io/v1
 kind: TCPRoute
 metadata:
   name: pelican-sftp
