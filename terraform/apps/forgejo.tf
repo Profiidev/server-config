@@ -43,17 +43,23 @@ spec:
 
 resource "kubectl_manifest" "forgejo_ssh" {
   yaml_body = <<YAML
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
+# IngressRouteTCP, not Gateway TCPRoute: rke2's bundled Traefik lags the TCPRoute API version rke2's CRDs serve
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
 metadata:
   name: forgejo-ssh
   namespace: ${var.forgejo_ns}
+  annotations:
+    # rke2 Traefik only reads CRDs with this class (--providers.kubernetescrd.ingressClass)
+    kubernetes.io/ingress.class: traefik
 spec:
-  gatewayClassName: traefik
-  listeners:
-    - name: ssh
-      protocol: TCP
-      port: 2222
+  entryPoints:
+    - ssh
+  routes:
+    - match: HostSNI(`*`)
+      services:
+        - name: forgejo-ssh
+          port: 2222
   YAML
 
   depends_on = [kubernetes_namespace.forgejo]

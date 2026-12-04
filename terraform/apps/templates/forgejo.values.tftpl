@@ -59,13 +59,6 @@ deployment:
           name: forgejo-secrets
           key: FORGEJO__storage__MINIO_ENDPOINT
 
-tcpRoute:
-  enabled: true
-  parentRefs:
-    - name: forgejo-ssh
-      sectionName: ssh
-  port: 2222
-
 serviceAccount:
   create: true
 

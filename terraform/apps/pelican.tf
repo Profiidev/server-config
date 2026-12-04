@@ -153,40 +153,26 @@ resource "helm_release" "pelican_k8s" {
   depends_on = [terraform_data.pelican_setup, module.pelican_system_egress]
 }
 
-resource "kubectl_manifest" "pelican_sftp_gateway" {
-  yaml_body = <<YAML
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: pelican-sftp
-  namespace: ${var.pelican_system_ns}
-spec:
-  gatewayClassName: traefik
-  listeners:
-    - name: sftp
-      protocol: TCP
-      port: 2022
-  YAML
-
-  depends_on = [kubernetes_namespace.pelican_system]
-}
-
 resource "kubectl_manifest" "pelican_sftp_route" {
   yaml_body = <<YAML
-apiVersion: gateway.networking.k8s.io/v1
-kind: TCPRoute
+# IngressRouteTCP, not Gateway TCPRoute: rke2's bundled Traefik lags the TCPRoute API version rke2's CRDs serve
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
 metadata:
   name: pelican-sftp
   namespace: ${var.pelican_system_ns}
+  annotations:
+    # rke2 Traefik only reads CRDs with this class (--providers.kubernetescrd.ingressClass)
+    kubernetes.io/ingress.class: traefik
 spec:
-  parentRefs:
-    - name: pelican-sftp
-      sectionName: sftp
-  rules:
-    - backendRefs:
+  entryPoints:
+    - sftp
+  routes:
+    - match: HostSNI(`*`)
+      services:
         - name: pelican-k8s-gateway-sftp
           port: 2022
   YAML
 
-  depends_on = [kubectl_manifest.pelican_sftp_gateway]
+  depends_on = [kubernetes_namespace.pelican_system]
 }
