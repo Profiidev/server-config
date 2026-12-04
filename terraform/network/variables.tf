@@ -69,3 +69,8 @@ variable "node2" {
 variable "node3" {
   type = string
 }
+
+variable "extra_app_filter" {
+  description = "CrowdSec AppSec filter expression for requests of the extra app exempt from the bot challenge"
+  type        = string
+}

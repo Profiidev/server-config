@@ -164,6 +164,10 @@ appsec:
           - filter: req.Host == 'gluon.profidev.io' && req.URL.Path startsWith '/api/v1/'
             apply:
               - ExemptFromChallenge("gluon")
+          # Extra app: filter kept out of the repo (secrets.tfvars)
+          - filter: ${jsonencode(extra_app_filter)}
+            apply:
+              - ExemptFromChallenge("extra-app")
           # All hosts: browsers fetch these outside a document (manifest without
           # cookies, service worker update checks), so they can never pass a challenge
           - filter: >-

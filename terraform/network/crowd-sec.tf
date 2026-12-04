@@ -80,6 +80,7 @@ resource "helm_release" "crowdsec" {
     templatefile("${path.module}/templates/crowdsec.values.tftpl", {
       traefik_bouncer_key     = random_password.bouncer_key.result
       appsec_challenge_secret = random_id.appsec_challenge_secret.hex
+      extra_app_filter        = var.extra_app_filter
     })
   ]
 
