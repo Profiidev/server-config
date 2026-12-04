@@ -83,37 +83,50 @@ install CONFIG IP USER="root":
 
 update-token CONFIG IP USER="root":
   #!/usr/bin/env bash
-  echo "Installation complete. Fetching RKE2 token..."
-  export TOKEN=$(ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no {{USER}}@{{IP}} "sudo cat /var/lib/rancher/rke2/server/node-token")
-  echo "RKE2 token: $TOKEN"
-
-  echo "Run 'just set-rke2-token $TOKEN' to set the token in sops.yaml"
-  just set-rke2-token $TOKEN
+  set -euo pipefail
+  echo "Fetching RKE2 token into sops.yaml..."
+  ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no {{USER}}@{{IP}} "sudo cat /var/lib/rancher/rke2/server/node-token" | just set-rke2-token
   git add {{secrets_path}}
   git commit -m "chore: update RKE2 token"
 
-update-keys CONFIG IP USER="root":
+# Creates the host's post-quantum age key on the host if missing and adds its public key to .sops.yaml
+set-host-key CONFIG IP USER="root":
   #!/usr/bin/env bash
   set -euo pipefail
 
-  echo "Generating age key based on ssh host key..."
-  export SSH_KEY=$(ssh-keyscan -p 22 -t ssh-ed25519 {{IP}} 2>&1 | grep ssh-ed25519 | cut -f2- -d" ")
-  export AGE_KEY=$(echo $SSH_KEY | ssh-to-age)
-  echo "Generated age key: $AGE_KEY"
+  echo "Reading post-quantum age key of {{CONFIG}} (generated on the host if missing)..."
+  # remote login shell is fish, so run the script through bash
+  export AGE_KEY=$(ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no {{USER}}@{{IP}} bash -s <<'EOF'
+  K=/var/lib/sops-nix/key.txt
+  if ! sudo test -f $K; then
+    sudo mkdir -p /var/lib/sops-nix
+    sudo sh -c "umask 077; nix shell nixpkgs#age -c age-keygen -pq -o $K"
+  fi
+  sudo sed -n "s/^# public key: //p" $K
+  EOF
+  )
+  if [[ $AGE_KEY != age1pq1* ]]; then
+    echo "Expected an age1pq1 key from {{IP}}, got: ${AGE_KEY:0:20}" >&2
+    exit 1
+  fi
 
-  echo "Updating .sops.yaml with the new age key..."
   if [[ -n $(yq ".keys.hosts[] | select(anchor == \"{{CONFIG}}\")" "{{nix_path}}/.sops.yaml") ]]; then
-    yq -i "(.keys.hosts[] | select(anchor == \"{{CONFIG}}\")) = \"$AGE_KEY\"" "{{nix_path}}/.sops.yaml"
+    yq -i '(.keys.hosts[] | select(anchor == "{{CONFIG}}")) = strenv(AGE_KEY)' "{{nix_path}}/.sops.yaml"
   else
-    yq -i ".keys.hosts += [\"$AGE_KEY\"] | .keys.hosts[-1] anchor = \"{{CONFIG}}\"" "{{nix_path}}/.sops.yaml"
+    yq -i '.keys.hosts += [strenv(AGE_KEY)] | .keys.hosts[-1] anchor = "{{CONFIG}}"' "{{nix_path}}/.sops.yaml"
   fi
 
   if [[ -z $(yq ".creation_rules[0].key_groups[0].age[] | select(alias == \"{{CONFIG}}\")" "{{nix_path}}/.sops.yaml") ]]; then
     yq -i '.creation_rules[0].key_groups[0].age += ["'"{{CONFIG}}"'"]' {{nix_path}}/.sops.yaml
     yq -i '.creation_rules[0].key_groups[0].age[-1] alias = "'"{{CONFIG}}"'"' {{nix_path}}/.sops.yaml
   fi
-  echo "Updated .sops.yaml with new age key for host {{IP}}"
+  echo "Updated .sops.yaml with post-quantum age key for {{CONFIG}}"
 
+update-keys CONFIG IP USER="root":
+  #!/usr/bin/env bash
+  set -euo pipefail
+
+  just set-host-key {{CONFIG}} {{IP}} {{USER}}
   just rekey
 
   git add {{secrets_path}}
@@ -145,8 +158,61 @@ rekey:
 edit-secrets:
   cd {{nix_path}} && EDITOR="nvim" sops {{secrets_path}}
 
-set-rke2-token TOKEN:
-  sops -i --set '["rke2_token"] "{{TOKEN}}"' {{secrets_path}}
+# Reads the token from stdin and writes a freshly encrypted sops.yaml (new data key, no decrypt of the old file needed)
+set-rke2-token:
+  cd {{nix_path}} && awk 'NF {printf "rke2_token: \"%s\"\n", $0}' \
+    | sops encrypt --filename-override sops.yaml --input-type yaml --output-type yaml /dev/stdin > sops.yaml.new \
+    && mv sops.yaml.new sops.yaml
+
+# One-shot move of sops.yaml to post-quantum-only recipients (see nix/modules/sops.nix). Does not commit.
+migrate-pq NODE1_IP NODE2_IP NODE3_IP USER="root":
+  #!/usr/bin/env bash
+  set -euo pipefail
+
+  just set-host-key node1 {{NODE1_IP}} {{USER}}
+  just set-host-key node2 {{NODE2_IP}} {{USER}}
+  just set-host-key node3 {{NODE3_IP}} {{USER}}
+
+  # the old file is only decryptable by the nodes' ssh-derived keys, so re-encrypt from the live token
+  ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no {{USER}}@{{NODE1_IP}} "sudo cat /var/lib/rancher/rke2/server/node-token" | just set-rke2-token
+
+  if yq '.sops.age[].recipient' {{secrets_path}} | grep -v '^age1pq1'; then
+    echo "sops.yaml still has non post-quantum recipients" >&2
+    exit 1
+  fi
+
+  for n in "node1 {{NODE1_IP}}" "node2 {{NODE2_IP}}" "node3 {{NODE3_IP}}"; do
+    set -- $n
+    just rebuild $1 $2 {{USER}}
+    ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no {{USER}}@$2 "sudo test -s /run/secrets/rke2_token" \
+      || { echo "$1 cannot decrypt rke2_token" >&2; exit 1; }
+  done
+  echo "Done. Review and commit nix/.sops.yaml, nix/sops.yaml and nix/modules/sops.nix."
+
+# Rotates the RKE2 server token (old one sits in public git history encrypted to X25519 keys). Does not commit.
+rotate-rke2-token NODE1_IP NODE2_IP NODE3_IP USER="root":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  SSH="ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no"
+
+  # token generated on node1, never printed
+  $SSH {{USER}}@{{NODE1_IP}} bash -s <<'EOF'
+  sudo rke2 token rotate \
+    --token "$(sudo cat /var/lib/rancher/rke2/server/node-token)" \
+    --new-token "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  EOF
+  $SSH {{USER}}@{{NODE1_IP}} "sudo cat /var/lib/rancher/rke2/server/node-token" | just set-rke2-token
+
+  just rebuild node2 {{NODE2_IP}} {{USER}}
+  just rebuild node3 {{NODE3_IP}} {{USER}}
+
+  # one server at a time keeps etcd quorum
+  for n in "node1 {{NODE1_IP}}" "node2 {{NODE2_IP}}" "node3 {{NODE3_IP}}"; do
+    set -- $n
+    $SSH {{USER}}@$2 "sudo systemctl restart rke2-server"
+    kubectl wait --for=condition=Ready node/$1 --timeout=15m
+  done
+  echo "Token rotated. Review and commit nix/sops.yaml."
 
 copy-kubeconfig IP USER="root":
   scp -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no {{USER}}@{{IP}}:/etc/rancher/rke2/rke2.yaml {{kubeconfig_path}}
