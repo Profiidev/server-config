@@ -25,6 +25,8 @@ in
       # ssh-derived keys are X25519 only
       sshKeyPaths = [ ];
     };
+    # default imports the RSA ssh host key as a GPG key, unused
+    gnupg.sshKeyPaths = [ ];
 
     secrets."rke2_token" = {
       owner = "root";

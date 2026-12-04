@@ -65,7 +65,7 @@ install CONFIG IP USER="root":
     --build-on remote
 
   # wait for ssh to be available
-  until ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no {{USER}}@{{IP}} "echo SSH is available"; do
+  until ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o ServerAliveInterval=10 -o ServerAliveCountMax=3 {{USER}}@{{IP}} "echo SSH is available"; do
     sleep 5
   done
 
@@ -85,7 +85,7 @@ update-token CONFIG IP USER="root":
   #!/usr/bin/env bash
   set -euo pipefail
   echo "Fetching RKE2 token into sops.yaml..."
-  ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no {{USER}}@{{IP}} "sudo cat /var/lib/rancher/rke2/server/node-token" | just set-rke2-token
+  ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o ServerAliveInterval=10 -o ServerAliveCountMax=3 {{USER}}@{{IP}} "sudo cat /var/lib/rancher/rke2/server/node-token" | just set-rke2-token
   git add {{secrets_path}}
   git commit -m "chore: update RKE2 token"
 
@@ -96,7 +96,7 @@ set-host-key CONFIG IP USER="root":
 
   echo "Reading post-quantum age key of {{CONFIG}} (generated on the host if missing)..."
   # remote login shell is fish, so run the script through bash
-  export AGE_KEY=$(ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no {{USER}}@{{IP}} bash -s <<'EOF'
+  export AGE_KEY=$(ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o ServerAliveInterval=10 -o ServerAliveCountMax=3 {{USER}}@{{IP}} bash -s <<'EOF'
   K=/var/lib/sops-nix/key.txt
   if ! sudo test -f $K; then
     sudo mkdir -p /var/lib/sops-nix
@@ -138,7 +138,7 @@ rebuild CONFIG IP USER="root" INSECURE_SSH="true":
   set -euo pipefail
 
   if [[ "{{INSECURE_SSH}}" == "true" ]]; then
-    export NIX_SSHOPTS="-o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no"
+    export NIX_SSHOPTS="-o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o ServerAliveInterval=10 -o ServerAliveCountMax=3"
   fi
 
   # Check if nh is available
@@ -174,7 +174,7 @@ migrate-pq NODE1_IP NODE2_IP NODE3_IP USER="root":
   just set-host-key node3 {{NODE3_IP}} {{USER}}
 
   # the old file is only decryptable by the nodes' ssh-derived keys, so re-encrypt from the live token
-  ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no {{USER}}@{{NODE1_IP}} "sudo cat /var/lib/rancher/rke2/server/node-token" | just set-rke2-token
+  ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o ServerAliveInterval=10 -o ServerAliveCountMax=3 {{USER}}@{{NODE1_IP}} "sudo cat /var/lib/rancher/rke2/server/node-token" | just set-rke2-token
 
   if yq '.sops.age[].recipient' {{secrets_path}} | grep -v '^age1pq1'; then
     echo "sops.yaml still has non post-quantum recipients" >&2
@@ -184,7 +184,7 @@ migrate-pq NODE1_IP NODE2_IP NODE3_IP USER="root":
   for n in "node1 {{NODE1_IP}}" "node2 {{NODE2_IP}}" "node3 {{NODE3_IP}}"; do
     set -- $n
     just rebuild $1 $2 {{USER}}
-    ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no {{USER}}@$2 "sudo test -s /run/secrets/rke2_token" \
+    ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o ServerAliveInterval=10 -o ServerAliveCountMax=3 {{USER}}@$2 "sudo test -s /run/secrets/rke2_token" \
       || { echo "$1 cannot decrypt rke2_token" >&2; exit 1; }
   done
   echo "Done. Review and commit nix/.sops.yaml, nix/sops.yaml and nix/modules/sops.nix."
@@ -193,7 +193,7 @@ migrate-pq NODE1_IP NODE2_IP NODE3_IP USER="root":
 rotate-rke2-token NODE1_IP NODE2_IP NODE3_IP USER="root":
   #!/usr/bin/env bash
   set -euo pipefail
-  SSH="ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no"
+  SSH="ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o ServerAliveInterval=10 -o ServerAliveCountMax=3"
 
   # token generated on node1, never printed
   $SSH {{USER}}@{{NODE1_IP}} bash -s <<'EOF'
@@ -215,7 +215,7 @@ rotate-rke2-token NODE1_IP NODE2_IP NODE3_IP USER="root":
   echo "Token rotated. Review and commit nix/sops.yaml."
 
 copy-kubeconfig IP USER="root":
-  scp -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no {{USER}}@{{IP}}:/etc/rancher/rke2/rke2.yaml {{kubeconfig_path}}
+  scp -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o ServerAliveInterval=10 -o ServerAliveCountMax=3 {{USER}}@{{IP}}:/etc/rancher/rke2/rke2.yaml {{kubeconfig_path}}
 
 copy-kubeconfig-fixed IP USER="root" NEW_IP="kubernetes.default.svc.cluster.local:443":
   just copy-kubeconfig {{IP}} {{USER}}
