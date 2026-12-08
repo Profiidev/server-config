@@ -104,6 +104,25 @@ spec:
           allow_non_branch_write = true
           match = { job_workflow_ref = { regex = 'Profiidev/[^/]+/\.github/workflows/renovate\.yml@refs/(heads/main|pull/\d+/merge)' } }
 
+          # --- Scheduled workflow_dispatch (replaces the `schedule:` triggers in renovate.yml) ---
+          # Repos without renovate.yml are skipped. Needs actions:write on the App installation.
+
+          # Every Monday at 00:10 UTC.
+          [[schedules]]
+          name = "renovate-weekly"
+          repositories = ["Profiidev/*"]
+          workflow = "renovate.yml"
+          cron = "10 0 * * 1"
+          spread = "5s"
+
+          # First day of the month at 00:10 UTC.
+          [[schedules]]
+          name = "renovate-monthly"
+          repositories = ["Profiidev/*"]
+          workflow = "renovate.yml"
+          cron = "10 0 1 * *"
+          spread = "5s"
+
           [limits]
           per_repository = "30/min"
           burst = 10
