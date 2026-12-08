@@ -123,6 +123,13 @@ spec:
           cron = "10 0 1 * *"
           spread = "5s"
 
+          # Every day at 01:00 UTC.
+          [[schedules]]
+          name = "custom-nixpkgs-lock-update"
+          repositories = ["Profiidev/custom-nixpkgs"]
+          workflow = "lock-update.yml"
+          cron = "0 1 * * *"
+
           [limits]
           per_repository = "30/min"
           burst = 10
