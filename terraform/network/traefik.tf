@@ -52,7 +52,8 @@ spec:
         allowExternalNameServices: true
       kubernetesGateway:
         enabled: true
-        experimentalChannel: true
+        # experimental route kinds (TCPRoute/TLSRoute/UDPRoute) unused; bundled Traefik watches v1alpha2 TCPRoute, rke2 CRDs serve only v1
+        experimentalChannel: false
       kubernetesIngressNginx:
         ingressClass: ${var.ingress_class}
         controllerClass: "k8s.io/ingress-nginx"

@@ -8,7 +8,7 @@ data "kubectl_file_documents" "gateway_api" {
 
 locals {
   # CRDs already shipped and owned by the rke2-traefik-crd helm chart (kube-system
-  # HelmChartConfig has kubernetesGateway.enabled/experimentalChannel = true).
+  # HelmChartConfig has kubernetesGateway.enabled = true).
   # Must stay excluded here or a future chart bump that adds one of these fights
   # helm for ownership since this resource applies without helm's release labels.
   rke2_managed_gateway_crds = toset([
