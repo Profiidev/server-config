@@ -95,6 +95,9 @@ in
       };
       spec.valuesContent = builtins.toJSON {
         kubeProxyReplacement = true;
+        # pods get per-packet Service translation, so packets forwarded by the Tailscale connector
+        # (and KubeVirt VMs) reach ClusterIPs; socket-LB only covers sockets opened in the pod itself
+        socketLB.hostNamespaceOnly = true;
         # migration from Calico: log policy verdicts as AUDIT instead of dropping; set false once Hubble shows no unexpected AUDIT flows
         policyAuditMode = true;
         # restart agents and operator when the cilium-config ConfigMap changes
@@ -116,8 +119,6 @@ in
           # no Hubble UI: Radar reads flows from hubble-relay
           metrics = {
             dashboards.enabled = true;
-            # exemplars on httpV2 need OpenMetrics
-            enableOpenMetrics = true;
             # label contexts match the bundled Hubble dashboards (namespace and workload, no IPs for cardinality)
             enabled = [
               "dns:labelsContext=source_namespace,destination_namespace"
@@ -127,10 +128,9 @@ in
               "port-distribution:labelsContext=source_namespace,destination_namespace"
               "icmp:labelsContext=source_namespace,destination_namespace"
               "policy:sourceContext=app|workload-name|pod|reserved-identity;destinationContext=app|workload-name|pod|dns|reserved-identity;labelsContext=source_namespace,destination_namespace"
-              "httpV2:exemplars=true;labelsContext=source_namespace,source_workload,destination_namespace,destination_workload,traffic_direction"
             ];
           };
-          # drops and L7 (HTTP/DNS) flows as JSON on the agent's stdout, shipped to Loki by Alloy's pod log collection
+          # drops and L7 (DNS) flows as JSON on the agent's stdout, shipped to Loki by Alloy's pod log collection
           export.static = {
             enabled = true;
             filePath = "stdout";
@@ -165,33 +165,50 @@ in
 
   networking.firewall.allowedUDPPorts = [
     30041 # Tailscale connector static endpoint (NodePort)
-    8472 # Cilium VXLAN
   ];
 
   # Cilium routes pod and Service traffic in eBPF; strict reverse path filtering drops it
   networking.firewall.checkReversePath = false;
 
   networking.firewall.allowedTCPPorts = [
-    6443 # Kubernetes API server
-    9345 # RKE2 server
-    4240 # Cilium health
-    4244 # Hubble server (relay peers)
-    2379 # etcd server client API
-    2380 # etcd server peer API
     2222 # SSH
     2022 # Pelican SFTP
     25565 # Minecraft (Pelican HostPort)
-    # metrics
-    2381
-    9100
-    9962 # Cilium agent
-    9963 # Cilium operator
-    9964 # Cilium embedded Envoy
-    9965 # Hubble
-    10250
-    10257
-    10259
   ];
+
+  # cluster-internal ports: node network (ens7) and pod traffic (same node: lxc*/cilium_host, other nodes: cilium_vxlan)
+  networking.firewall.interfaces =
+    lib.genAttrs
+      [
+        "ens7"
+        "lxc+"
+        "cilium_host"
+        "cilium_net"
+        "cilium_vxlan"
+      ]
+      (_: {
+        allowedTCPPorts = [
+          6443 # Kubernetes API server
+          9345 # RKE2 server
+          2379 # etcd server client API
+          2380 # etcd server peer API
+          4240 # Cilium health
+          4244 # Hubble server (relay peers)
+          # metrics
+          2381
+          9100
+          9962 # Cilium agent
+          9963 # Cilium operator
+          9964 # Cilium embedded Envoy
+          9965 # Hubble
+          10250
+          10257
+          10259
+        ];
+        allowedUDPPorts = [
+          8472 # Cilium VXLAN
+        ];
+      });
 
   networking.interfaces.ens7 = {
     useDHCP = false;

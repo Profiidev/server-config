@@ -18,11 +18,14 @@ locals {
     "grpcroutes.gateway.networking.k8s.io",
     "httproutes.gateway.networking.k8s.io",
     "listenersets.gateway.networking.k8s.io",
+    "listenersets.gateway.networking.k8s.io",
     "referencegrants.gateway.networking.k8s.io",
+    "tcproutes.gateway.networking.k8s.io",
     # ValidatingAdmissionPolicy + binding share this name
     "safe-upgrades.gateway.networking.k8s.io",
     "tcproutes.gateway.networking.k8s.io",
     "tlsroutes.gateway.networking.k8s.io",
+    "udproutes.gateway.networking.k8s.io",
     "udproutes.gateway.networking.k8s.io",
   ])
 
