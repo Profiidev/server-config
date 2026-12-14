@@ -95,6 +95,8 @@ in
       };
       spec.valuesContent = builtins.toJSON {
         kubeProxyReplacement = true;
+        # migration from Calico: log policy verdicts as AUDIT instead of dropping; set false once Hubble shows no unexpected AUDIT flows
+        policyAuditMode = true;
         # restart agents and operator when the cilium-config ConfigMap changes
         rollOutCiliumPods = true;
         operator.rollOutPods = true;
