@@ -67,28 +67,32 @@ spec:
 
 resource "kubectl_manifest" "cert_manager_k8s_api_egress" {
   yaml_body = <<YAML
-apiVersion: crd.projectcalico.org/v1
-kind: NetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: k8s-api-egress
   namespace: ${var.cert_ns}
 spec:
-  order: 10
-  selector: app.kubernetes.io/name == 'cainjector' || app.kubernetes.io/name == 'cert-manager' || app.kubernetes.io/name == 'webhook' || app.kubernetes.io/name == 'startupapicheck'
-  types:
-    - Egress
+  endpointSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: ["cainjector", "cert-manager", "webhook", "startupapicheck"]
   egress:
-    - action: Allow
-      protocol: TCP
-      destination:
-        notNets:
-          - 10.0.0.0/8
-          - 172.16.0.0/12
-          - 192.168.0.0/16
-        ports:
-          - 443
-          - 80
-          - 53
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "80"
+              protocol: TCP
+            - port: "53"
+              protocol: TCP
   YAML
 
   depends_on = [kubernetes_namespace.cert]
@@ -117,20 +121,25 @@ resource "kubernetes_network_policy_v1" "cert_ns" {
 
 resource "kubectl_manifest" "acme_allow" {
   yaml_body = <<YAML
-apiVersion: crd.projectcalico.org/v1
-kind: GlobalNetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
 metadata:
   name: acme-allow
 spec:
-  order: 90
-  selector: acme.cert-manager.io/http01-solver == 'true'
-  types:
-  - Ingress
+  endpointSelector:
+    matchLabels:
+      acme.cert-manager.io/http01-solver: "true"
+  # additive allow, must not isolate the solver pods on its own
+  enableDefaultDeny:
+    ingress: false
   ingress:
-    - action: Allow
-      protocol: TCP
-      source:
-        namespaceSelector: kubernetes.io/metadata.name == 'kube-system'
-        selector: app.kubernetes.io/name == 'rke2-ingress-nginx'
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: rke2-ingress-nginx
+      toPorts:
+        - ports:
+            - port: "0"
+              protocol: TCP
   YAML
 }

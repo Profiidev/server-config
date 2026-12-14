@@ -52,7 +52,8 @@ spec:
         allowExternalNameServices: true
       kubernetesGateway:
         enabled: true
-        experimentalChannel: true
+        # experimental route kinds (TCPRoute/TLSRoute/UDPRoute) unused; bundled Traefik watches v1alpha2 TCPRoute, rke2 CRDs serve only v1
+        experimentalChannel: false
       kubernetesIngressNginx:
         ingressClass: ${var.ingress_class}
         controllerClass: "k8s.io/ingress-nginx"
@@ -236,23 +237,26 @@ resource "kubernetes_network_policy_v1" "coredns_metrics" {
 
 resource "kubectl_manifest" "traefik_global_network_policy" {
   yaml_body = <<YAML
-apiVersion: crd.projectcalico.org/v1
-kind: GlobalNetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
 metadata:
   name: traefik-ingress
 spec:
-  order: 90
-  selector: all()
-  types:
-    - Ingress
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: rke2-traefik
+  enableDefaultDeny:
+    ingress: false
   ingress:
-    - action: Allow
-      protocol: TCP
-      destination:
-        selector: app.kubernetes.io/name == 'rke2-traefik'
-        ports:
-          - 2222
-          - 2022
-          - 10000
+    - fromEntities:
+        - all
+      toPorts:
+        - ports:
+            - port: "2222"
+              protocol: TCP
+            - port: "2022"
+              protocol: TCP
+            - port: "10000"
+              protocol: TCP
   YAML
 }

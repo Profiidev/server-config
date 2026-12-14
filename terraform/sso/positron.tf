@@ -77,24 +77,26 @@ spec:
 
 resource "kubectl_manifest" "positron_egress" {
   yaml_body = <<YAML
-apiVersion: crd.projectcalico.org/v1
-kind: GlobalNetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: positron-egress
+  namespace: ${var.positron_ns}
 spec:
-  order: 10
-  namespaceSelector: kubernetes.io/metadata.name == '${var.positron_ns}'
-  selector: app == 'positron'
-  types:
-    - Egress
+  endpointSelector:
+    matchLabels:
+      app: positron
   egress:
-    - action: Allow
-      protocol: TCP
-      destination:
-        ports:
-          - 443
-          - 587
-          - 465
+    - toEntities:
+        - all
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "587"
+              protocol: TCP
+            - port: "465"
+              protocol: TCP
   YAML
 
   depends_on = [kubernetes_namespace.positron]

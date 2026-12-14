@@ -32,7 +32,9 @@ let
   '';
 
   configFile = pkgs.writeText "config.yaml" ''
-    cni: calico
+    cni: cilium
+    # Cilium's eBPF kube-proxy replacement handles Services
+    disable-kube-proxy: true
     profile: cis
     pod-security-admission-config-file: ${pssFile}
     etcd-expose-metrics: true
@@ -40,8 +42,6 @@ let
       - bind-address=0.0.0.0
     kube-scheduler-arg:
       - bind-address=0.0.0.0
-    kube-proxy-arg:
-      - metrics-bind-address=0.0.0.0
     kubelet-arg:
       - max-pods=200
     kube-apiserver-arg:
@@ -85,11 +85,68 @@ in
     ];
     configPath = configFile;
     tokenFile = lib.mkIf (!host.master) config.sops.secrets."rke2_token".path;
+    # identical on every server, so the per-server AddOn copies never conflict
+    manifests.rke2-cilium-config.content = {
+      apiVersion = "helm.cattle.io/v1";
+      kind = "HelmChartConfig";
+      metadata = {
+        name = "rke2-cilium";
+        namespace = "kube-system";
+      };
+      spec.valuesContent = builtins.toJSON {
+        kubeProxyReplacement = true;
+        # pods get per-packet Service translation, so packets forwarded by the Tailscale connector
+        # (and KubeVirt VMs) reach ClusterIPs; socket-LB only covers sockets opened in the pod itself
+        socketLB.hostNamespaceOnly = true;
+        # migration from Calico: log policy verdicts as AUDIT instead of dropping; set false once Hubble shows no unexpected AUDIT flows
+        policyAuditMode = true;
+        # restart agents and operator when the cilium-config ConfigMap changes
+        rollOutCiliumPods = true;
+        operator.rollOutPods = true;
+        # no kube-proxy: the agent needs a direct apiserver address before Services work;
+        # apiServerURLs fails over between all servers (apiserver binds host.ip only, not localhost)
+        k8sServiceHost = "10.0.0.1";
+        k8sServicePort = 6443;
+        k8s.apiServerURLs = "https://10.0.0.1:6443 https://10.0.0.2:6443 https://10.0.0.3:6443";
+        prometheus.enabled = true;
+        operator.prometheus.enabled = true;
+        # ConfigMaps in kube-system, picked up by the Grafana sidecar (searchNamespace: ALL); PodMonitors live in terraform/crd
+        dashboards.enabled = true;
+        operator.dashboards.enabled = true;
+        hubble = {
+          enabled = true;
+          relay.enabled = true;
+          # no Hubble UI: Radar reads flows from hubble-relay
+          metrics = {
+            dashboards.enabled = true;
+            # label contexts match the bundled Hubble dashboards (namespace and workload, no IPs for cardinality)
+            enabled = [
+              "dns:labelsContext=source_namespace,destination_namespace"
+              "drop:labelsContext=source_namespace,destination_namespace"
+              "tcp:labelsContext=source_namespace,destination_namespace"
+              "flow:labelsContext=source_namespace,destination_namespace"
+              "port-distribution:labelsContext=source_namespace,destination_namespace"
+              "icmp:labelsContext=source_namespace,destination_namespace"
+              "policy:sourceContext=app|workload-name|pod|reserved-identity;destinationContext=app|workload-name|pod|dns|reserved-identity;labelsContext=source_namespace,destination_namespace"
+            ];
+          };
+          # drops and L7 (DNS) flows as JSON on the agent's stdout, shipped to Loki by Alloy's pod log collection
+          export.static = {
+            enabled = true;
+            filePath = "stdout";
+            allowList = [
+              ''{"verdict":["DROPPED","ERROR"]}''
+              ''{"event_type":[{"type":129}]}''
+            ];
+          };
+        };
+      };
+    };
     nodeIP = host.ip;
     serverAddr = lib.mkIf (!host.master) "https://10.0.0.1:9345";
   };
 
-  # Fencing: if rke2 keeps crashing, its containers (etcd, apiserver, typha, longhorn engines, workloads) run on
+  # Fencing: if rke2 keeps crashing, its containers (etcd, apiserver, cilium, longhorn engines, workloads) run on
   # unsupervised and block failover (incident 2026-11-16). Reboot after ~20 min of continuous failures (~30s per
   # attempt); the window is wide so a cold start waiting for etcd quorum doesn't trigger it.
   systemd.services.rke2-server.unitConfig = {
@@ -110,23 +167,48 @@ in
     30041 # Tailscale connector static endpoint (NodePort)
   ];
 
+  # Cilium routes pod and Service traffic in eBPF; strict reverse path filtering drops it
+  networking.firewall.checkReversePath = false;
+
   networking.firewall.allowedTCPPorts = [
-    6443 # Kubernetes API server
-    9345 # RKE2 server
-    5473 # calico
-    2379 # etcd server client API
-    2380 # etcd server peer API
     2222 # SSH
     2022 # Pelican SFTP
     25565 # Minecraft (Pelican HostPort)
-    # metrics
-    2381
-    9100
-    10249
-    10250
-    10257
-    10259
   ];
+
+  # cluster-internal ports: node network (ens7) and pod traffic (same node: lxc*/cilium_host, other nodes: cilium_vxlan)
+  networking.firewall.interfaces =
+    lib.genAttrs
+      [
+        "ens7"
+        "lxc+"
+        "cilium_host"
+        "cilium_net"
+        "cilium_vxlan"
+      ]
+      (_: {
+        allowedTCPPorts = [
+          6443 # Kubernetes API server
+          9345 # RKE2 server
+          2379 # etcd server client API
+          2380 # etcd server peer API
+          4240 # Cilium health
+          4244 # Hubble server (relay peers)
+          # metrics
+          2381
+          9100
+          9962 # Cilium agent
+          9963 # Cilium operator
+          9964 # Cilium embedded Envoy
+          9965 # Hubble
+          10250
+          10257
+          10259
+        ];
+        allowedUDPPorts = [
+          8472 # Cilium VXLAN
+        ];
+      });
 
   networking.interfaces.ens7 = {
     useDHCP = false;
@@ -140,7 +222,8 @@ in
 
   systemd.tmpfiles.rules = [
     # Type | Path                                  | Mode | UID | GID | Age | Argument
-    "d      /var/lib/rancher/rke2/server/db/etcd  0700   root  root  -     -"
+    # etcd runs as the etcd user (CIS profile); root ownership here would lock it out on every rebuild
+    "d      /var/lib/rancher/rke2/server/db/etcd  0700   etcd  etcd  -     -"
     "d      /var/lib/longhorn                     0700   root  root  -     -"
     "h      /var/lib/rancher/rke2/server/db/etcd  -      -     -     -     +C"
     "h      /var/lib/longhorn                     0700   root  root  -     +C"
