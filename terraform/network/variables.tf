@@ -74,3 +74,8 @@ variable "extra_app_filter" {
   description = "CrowdSec AppSec filter expression for requests of the extra app exempt from the bot challenge"
   type        = string
 }
+
+variable "extra_app_domain" {
+  description = "Domain of the extra app, kept out of the repo (secrets.tfvars)"
+  type        = string
+}

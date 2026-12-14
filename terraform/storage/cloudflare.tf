@@ -1,9 +1,11 @@
 resource "kubectl_manifest" "cloudflare_cert" {
   for_each = tomap({
-    "${var.cloudflare_cert_var}"            = { key = "certs/cloudflare", tls = true, props = ["tls.crt", "tls.key"] }
-    "${var.cloudflare_ca_cert_var}"         = { key = "certs/cloudflare", tls = false, props = ["ca.crt"] }
-    "${var.cloudflare_buerger_cert_var}"    = { key = "certs/cloudflare-buerger", tls = true, props = ["tls.crt", "tls.key"] }
-    "${var.cloudflare_buerger_ca_cert_var}" = { key = "certs/cloudflare-buerger", tls = false, props = ["ca.crt"] }
+    "${var.cloudflare_cert_var}"              = { key = "certs/cloudflare", tls = true, props = ["tls.crt", "tls.key"] }
+    "${var.cloudflare_ca_cert_var}"           = { key = "certs/cloudflare", tls = false, props = ["ca.crt"] }
+    "${var.cloudflare_buerger_cert_var}"      = { key = "certs/cloudflare-buerger", tls = true, props = ["tls.crt", "tls.key"] }
+    "${var.cloudflare_buerger_ca_cert_var}"   = { key = "certs/cloudflare-buerger", tls = false, props = ["ca.crt"] }
+    "${var.cloudflare_extra_app_cert_var}"    = { key = "certs/cloudflare-extra-app", tls = true, props = ["tls.crt", "tls.key"] }
+    "${var.cloudflare_extra_app_ca_cert_var}" = { key = "certs/cloudflare-extra-app", tls = false, props = ["ca.crt"] }
   })
 
   yaml_body = <<YAML

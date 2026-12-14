@@ -46,7 +46,7 @@ docker/ghcr:
 
 certs/cert-manager:
 
-- cloudflare: <Cloudflare API Token with DNS edit permissions for profidev.io and buerger.sh> (token requires ip whitelist)
+- cloudflare: <Cloudflare API Token with DNS edit permissions for profidev.io, buerger.sh and the extra app domain> (token requires ip whitelist)
 
 certs/cloudflare:
 
@@ -59,6 +59,12 @@ certs/cloudflare-buerger:
 - ca.crt: <Cloudflare Origin CA Certificate for buerger.sh>
 - tls.crt: <Cloudflare Origin CA TLS Certificate for buerger.sh>
 - tls.key: <Cloudflare Origin CA TLS Key for buerger.sh>
+
+certs/cloudflare-extra-app:
+
+- ca.crt: <Cloudflare Origin CA Certificate for the extra app domain>
+- tls.crt: <Cloudflare Origin CA TLS Certificate for the extra app domain>
+- tls.key: <Cloudflare Origin CA TLS Key for the extra app domain>
 
 tools/tailscale:
 

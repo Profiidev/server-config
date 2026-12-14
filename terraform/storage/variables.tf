@@ -33,6 +33,16 @@ variable "cloudflare_buerger_cert_var" {
   type        = string
 }
 
+variable "cloudflare_extra_app_ca_cert_var" {
+  description = "The name of the Cloudflare CA certificate secret for the extra app domain"
+  type        = string
+}
+
+variable "cloudflare_extra_app_cert_var" {
+  description = "The name of the Cloudflare certificate secret for the extra app domain"
+  type        = string
+}
+
 variable "ghcr_profidev" {
   description = "The name of the GHCR Profidev secret"
   type        = string

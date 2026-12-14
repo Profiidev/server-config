@@ -56,8 +56,9 @@ locals {
 
   # domain => DNSEndpoint name prefix (empty for profidev.io keeps existing names)
   cluster_domains = {
-    "profidev.io" = ""
-    "buerger.sh"  = "buerger-"
+    "profidev.io"          = ""
+    "buerger.sh"           = "buerger-"
+    (var.extra_app_domain) = "extra-app-"
   }
 }
 
