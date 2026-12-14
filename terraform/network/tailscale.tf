@@ -41,21 +41,19 @@ spec:
 
 resource "kubectl_manifest" "tailscale_egress" {
   yaml_body = <<YAML
-apiVersion: crd.projectcalico.org/v1
-kind: NetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: tailscale
   namespace: ${var.tailscale_ns}
 spec:
-  order: 10
-  namespaceSelector: kubernetes.io/metadata.name == '${var.tailscale_ns}'
-  types:
-    - Egress
-    - Ingress
+  endpointSelector: {}
   egress:
-    - action: Allow
+    - toEntities:
+        - all
   ingress:
-    - action: Allow
+    - fromEntities:
+        - all
   YAML
 
   depends_on = [kubernetes_namespace.tailscale]
@@ -63,24 +61,25 @@ spec:
 
 resource "kubectl_manifest" "tailscale_ingress" {
   yaml_body = <<YAML
-apiVersion: crd.projectcalico.org/v1
-kind: GlobalNetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
 metadata:
   name: tailscale-ingress
 spec:
-  order: 30
-  types:
-    - Ingress
+  endpointSelector: {}
+  # additive allow for every pod, must not isolate kube-system
+  enableDefaultDeny:
+    ingress: false
   ingress:
-    - action: Allow
-      source:
-        namespaceSelector: kubernetes.io/metadata.name == '${var.tailscale_ns}'
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ${var.tailscale_ns}
   YAML
 
   depends_on = [kubernetes_namespace.tailscale]
 }
 
-# Calico's pod SNAT randomizes source ports (hard NAT), so peers never connect directly
+# pod SNAT randomizes source ports (hard NAT), so peers never connect directly
 # and fall back to DERP; a fixed NodePort on the nodes' ExternalIPs gives a reachable endpoint
 resource "kubectl_manifest" "tailscale_proxy_class" {
   yaml_body = <<YAML

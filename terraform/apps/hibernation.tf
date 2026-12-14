@@ -92,24 +92,26 @@ spec:
 
 resource "kubectl_manifest" "hibernation_egress" {
   yaml_body = <<YAML
-apiVersion: crd.projectcalico.org/v1
-kind: GlobalNetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: hibernation-egress
+  namespace: ${var.hibernation_ns}
 spec:
-  order: 10
-  namespaceSelector: kubernetes.io/metadata.name == '${var.hibernation_ns}'
-  selector: app == 'hibernation'
-  types:
-    - Egress
+  endpointSelector:
+    matchLabels:
+      app: hibernation
   egress:
-    - action: Allow
-      protocol: TCP
-      destination:
-        ports:
-          - 443
-          - 587
-          - 465
+    - toEntities:
+        - all
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "587"
+              protocol: TCP
+            - port: "465"
+              protocol: TCP
   YAML
 
   depends_on = [kubernetes_namespace.hibernation]

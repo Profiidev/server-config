@@ -82,3 +82,36 @@ spec:
 
   depends_on = [kubernetes_namespace.radar]
 }
+
+# rke2's CIS profile only allows same-namespace ingress in kube-system; without this Radar falls back to an API server port-forward
+resource "kubernetes_network_policy_v1" "radar_hubble_relay" {
+  metadata {
+    name      = "radar-hubble-relay"
+    namespace = "kube-system"
+  }
+
+  spec {
+    pod_selector {
+      match_labels = {
+        "k8s-app" = "hubble-relay"
+      }
+    }
+
+    policy_types = ["Ingress"]
+
+    ingress {
+      from {
+        namespace_selector {
+          match_labels = {
+            "kubernetes.io/metadata.name" = var.radar_ns
+          }
+        }
+      }
+
+      ports {
+        protocol = "TCP"
+        port     = 4245
+      }
+    }
+  }
+}

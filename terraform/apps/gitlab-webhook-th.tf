@@ -161,22 +161,22 @@ resource "kubernetes_ingress_v1" "gitlab_webhook_th" {
 
 resource "kubectl_manifest" "gitlab_webhook_th_egress" {
   yaml_body = <<YAML
-apiVersion: crd.projectcalico.org/v1
-kind: GlobalNetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: gitlab-webhook-th-egress
+  namespace: ${var.gitlab_webhook_th_ns}
 spec:
-  order: 10
-  namespaceSelector: kubernetes.io/metadata.name == '${var.gitlab_webhook_th_ns}'
-  selector: app == 'gitlab-webhook-th'
-  types:
-    - Egress
+  endpointSelector:
+    matchLabels:
+      app: gitlab-webhook-th
   egress:
-    - action: Allow
-      protocol: TCP
-      destination:
-        ports:
-          - 443
+    - toEntities:
+        - all
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
   YAML
 
   depends_on = [kubernetes_namespace.gitlab_webhook_th]

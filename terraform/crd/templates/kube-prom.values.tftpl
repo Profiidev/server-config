@@ -49,12 +49,9 @@ coreDns:
   serviceMonitor:
     authorization: *alloyAuth
 
+# Cilium replaces kube-proxy
 kubeProxy:
-  service:
-    selector:
-      component: kube-proxy
-  serviceMonitor:
-    authorization: *alloyAuth
+  enabled: false
 
 nodeExporter:
   operatingSystems:

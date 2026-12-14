@@ -13,3 +13,4 @@ secrets.tfvars
 *.qcow2
 /result
 /temp*
+/kubeconfig-test

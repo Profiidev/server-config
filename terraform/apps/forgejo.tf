@@ -21,21 +21,19 @@ resource "helm_release" "forgejo" {
 
 resource "kubectl_manifest" "forgejo_egress" {
   yaml_body = <<YAML
-apiVersion: crd.projectcalico.org/v1
-kind: NetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: forgejo
   namespace: ${var.forgejo_ns}
 spec:
-  order: 10
-  namespaceSelector: kubernetes.io/metadata.name == '${var.forgejo_ns}'
-  types:
-    - Egress
-    - Ingress
+  endpointSelector: {}
   egress:
-    - action: Allow
+    - toEntities:
+        - all
   ingress:
-    - action: Allow
+    - fromEntities:
+        - all
   YAML
 
   depends_on = [kubernetes_namespace.forgejo]

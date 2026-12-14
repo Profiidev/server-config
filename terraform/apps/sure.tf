@@ -61,24 +61,26 @@ spec:
 
 resource "kubectl_manifest" "sure_egress" {
   yaml_body = <<YAML
-apiVersion: crd.projectcalico.org/v1
-kind: GlobalNetworkPolicy
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: sure-egress
+  namespace: ${var.sure_ns}
 spec:
-  order: 10
-  namespaceSelector: kubernetes.io/metadata.name == '${var.sure_ns}'
-  selector: app.kubernetes.io/name == 'sure'
-  types:
-    - Egress
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: sure
   egress:
-    - action: Allow
-      protocol: TCP
-      destination:
-        ports:
-          - 443
-          - 587
-          - 465
+    - toEntities:
+        - all
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "587"
+              protocol: TCP
+            - port: "465"
+              protocol: TCP
   YAML
 
   depends_on = [kubernetes_namespace.sure]
