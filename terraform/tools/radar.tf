@@ -15,9 +15,10 @@ resource "helm_release" "radar" {
     ingress_class       = var.ingress_class
     cloudflare_cert_var = var.cloudflare_cert_var
     namespace           = var.radar_ns
+    argo_ns             = var.argo_ns
   })]
 
-  depends_on = [kubernetes_namespace.radar]
+  depends_on = [kubernetes_namespace.radar, terraform_data.radar_argocd_token]
 }
 
 resource "kubectl_manifest" "radar_secrets" {
@@ -114,4 +115,36 @@ resource "kubernetes_network_policy_v1" "radar_hubble_relay" {
       }
     }
   }
+}
+
+# Runs in the tools stage, before sso creates the Vault path, so the token lives in its own k8s Secret.
+# shortcut: needs argocd-initial-admin-secret; if ArgoCD is reinstalled, delete radar-argocd and taint this to get a new token.
+resource "terraform_data" "radar_argocd_token" {
+  input = {
+    radar_ns = var.radar_ns
+    argo_ns  = var.argo_ns
+  }
+
+  provisioner "local-exec" {
+    command = <<-EOT
+      set -euo pipefail
+
+      if kubectl get secret -n ${self.input.radar_ns} radar-argocd >/dev/null 2>&1; then
+        exit 0
+      fi
+
+      kubectl rollout status -n ${self.input.argo_ns} deploy/argocd-server --timeout=5m >/dev/null
+      TOKEN=$(kubectl get secret -n ${self.input.argo_ns} argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d \
+        | kubectl exec -i -n ${self.input.argo_ns} deploy/argocd-server -- sh -c '
+          set -e
+          read -r P || true
+          argocd login localhost:8080 --username admin --password "$P" --insecure --config /tmp/radar-cli >/dev/null
+          argocd account generate-token --account radar --config /tmp/radar-cli
+          rm -f /tmp/radar-cli')
+      test -n "$TOKEN"
+      kubectl create secret generic radar-argocd -n ${self.input.radar_ns} --from-literal=token="$TOKEN"
+    EOT
+  }
+
+  depends_on = [helm_release.argocd, kubernetes_namespace.radar]
 }

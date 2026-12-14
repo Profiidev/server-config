@@ -34,7 +34,14 @@ mcp:
   enabled: false
 
 traffic:
-  prometheusUrl: http://mimir-nginx.metrics.svc/prometheus
+  prometheusUrl: http://mimir-gateway.metrics.svc/prometheus
+
+argocd:
+  url: https://argocd-server.${argo_ns}.svc
+  # argocd-server serves a self-signed cert in-cluster
+  insecureTls: true
+  existingSecret: radar-argocd
+  existingSecretKey: token
 
 persistence:
   enabled: true

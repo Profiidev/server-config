@@ -5,6 +5,7 @@ global:
 
 configs:
   cm:
+    accounts.radar: apiKey
     oidc.config: |
       name: Positron
       issuer: https://profidev.io/api/oauth
@@ -28,6 +29,10 @@ configs:
   rbac:
     policy.csv: |
       g, "ArgoCD Admin", role:admin
+      p, role:radar, applications, get, */*, allow
+      p, role:radar, applications, sync, */*, allow
+      p, role:radar, applications, action/*, */*, allow
+      g, radar, role:radar
     policy.default: role:readonly
 
   secret:
