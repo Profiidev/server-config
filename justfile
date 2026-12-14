@@ -239,16 +239,16 @@ forgejo-image-upload:
 # After the Cilium switch: remove what rke2's failed rke2-calico uninstall leaves behind (pre-delete hook dies once the CRD chart is gone)
 cilium-cleanup-calico NODE1_IP NODE2_IP NODE3_IP USER="root":
   #!/usr/bin/env bash
-  # no pipefail: every step is idempotent and an empty grep is fine
+  # no pipefail: every step is idempotent and an empty grep is fine; finalizer patches race with deletions (|| true)
   set -eu
   # stuck on finalizers of the operator that no longer runs
-  kubectl get installations.operator.tigera.io -o name 2>/dev/null | xargs -r kubectl patch --type=merge -p '{"metadata":{"finalizers":null}}'
+  kubectl get installations.operator.tigera.io -o name 2>/dev/null | xargs -r kubectl patch --type=merge -p '{"metadata":{"finalizers":null}}' || true
   # the operator's cni-protector finalizer on calico-system ServiceAccounts blocks namespace deletion
-  kubectl -n calico-system get serviceaccount -o name 2>/dev/null | xargs -r kubectl -n calico-system patch --type=merge -p '{"metadata":{"finalizers":null}}'
+  kubectl -n calico-system get serviceaccount -o name 2>/dev/null | xargs -r kubectl -n calico-system patch --type=merge -p '{"metadata":{"finalizers":null}}' || true
   kubectl delete namespace tigera-operator calico-system --ignore-not-found --wait=false
   kubectl get crd -o name | grep -E 'projectcalico.org|tigera.io' | xargs -r kubectl delete
   # same cni-protector finalizer on the CNI plugin's ClusterRoles/Bindings
-  kubectl get clusterrole,clusterrolebinding -o name | grep -E '/(calico|tigera)' | xargs -r kubectl patch --type=merge -p '{"metadata":{"finalizers":null}}'
+  kubectl get clusterrole,clusterrolebinding -o name | grep -E '/(calico|tigera)' | xargs -r kubectl patch --type=merge -p '{"metadata":{"finalizers":null}}' || true
   kubectl get clusterrole,clusterrolebinding -o name | grep -E '/(calico|tigera)' | xargs -r kubectl delete --ignore-not-found
   kubectl -n kube-system delete secret -l name=rke2-calico,owner=helm --ignore-not-found
   kubectl -n kube-system delete secret -l name=rke2-calico-crd,owner=helm --ignore-not-found

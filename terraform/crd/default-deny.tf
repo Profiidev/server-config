@@ -34,14 +34,13 @@ spec:
     - 192.168.0.0/16
   ingress:
   # HTTP visibility: Envoy parses these ports and allows every request; non-HTTP traffic on them breaks
+  # (no 8080: argocd-server serves TLS there)
   # (an L7 rule wins over the plain allows below for the same port)
   - fromEntities:
     - cluster
     toPorts:
     - ports:
       - port: "80"
-        protocol: TCP
-      - port: "8080"
         protocol: TCP
       - port: "3000"
         protocol: TCP
@@ -57,8 +56,6 @@ spec:
     toPorts:
     - ports:
       - port: "80"
-        protocol: TCP
-      - port: "8080"
         protocol: TCP
       - port: "3000"
         protocol: TCP
