@@ -14,4 +14,3 @@ secrets.tfvars
 /result
 /temp*
 /kubeconfig-test
-/backups/
