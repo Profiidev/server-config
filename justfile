@@ -235,3 +235,27 @@ forgejo-image-upload:
   trap "kill $PF_PID" EXIT
   sleep 5
   eval $CMD
+
+# After the Cilium switch: remove what rke2's failed rke2-calico uninstall leaves behind (pre-delete hook dies once the CRD chart is gone)
+cilium-cleanup-calico NODE1_IP NODE2_IP NODE3_IP USER="root":
+  #!/usr/bin/env bash
+  # no pipefail: every step is idempotent and an empty grep is fine
+  set -eu
+  # stuck on finalizers of the operator that no longer runs
+  kubectl get installations.operator.tigera.io -o name 2>/dev/null | xargs -r kubectl patch --type=merge -p '{"metadata":{"finalizers":null}}'
+  # the operator's cni-protector finalizer on calico-system ServiceAccounts blocks namespace deletion
+  kubectl -n calico-system get serviceaccount -o name 2>/dev/null | xargs -r kubectl -n calico-system patch --type=merge -p '{"metadata":{"finalizers":null}}'
+  kubectl delete namespace tigera-operator calico-system --ignore-not-found --wait=false
+  kubectl get crd -o name | grep -E 'projectcalico.org|tigera.io' | xargs -r kubectl delete
+  # same cni-protector finalizer on the CNI plugin's ClusterRoles/Bindings
+  kubectl get clusterrole,clusterrolebinding -o name | grep -E '/(calico|tigera)' | xargs -r kubectl patch --type=merge -p '{"metadata":{"finalizers":null}}'
+  kubectl get clusterrole,clusterrolebinding -o name | grep -E '/(calico|tigera)' | xargs -r kubectl delete --ignore-not-found
+  kubectl -n kube-system delete secret -l name=rke2-calico,owner=helm --ignore-not-found
+  kubectl -n kube-system delete secret -l name=rke2-calico-crd,owner=helm --ignore-not-found
+  kubectl wait --for=delete namespace/tigera-operator namespace/calico-system --timeout=5m 2>/dev/null || true
+  # calico-node mounted a cgroup2 fs under /var/run/calico
+  for ip in {{NODE1_IP}} {{NODE2_IP}} {{NODE3_IP}}; do
+    ssh -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o LogLevel=ERROR {{USER}}@$ip \
+      "umount /var/run/calico/cgroup 2>/dev/null; rm -rf /etc/cni/net.d/10-calico.conflist /etc/cni/net.d/calico-kubeconfig /var/lib/calico /var/run/calico /var/log/calico /opt/cni/bin/calico /opt/cni/bin/calico-ipam"
+  done
+  echo "Calico leftovers removed"
