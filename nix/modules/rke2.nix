@@ -98,8 +98,7 @@ in
         # pods get per-packet Service translation, so packets forwarded by the Tailscale connector
         # (and KubeVirt VMs) reach ClusterIPs; socket-LB only covers sockets opened in the pod itself
         socketLB.hostNamespaceOnly = true;
-        # migration from Calico: log policy verdicts as AUDIT instead of dropping; set false once Hubble shows no unexpected AUDIT flows
-        policyAuditMode = true;
+        policyAuditMode = false;
         # restart agents and operator when the cilium-config ConfigMap changes
         rollOutCiliumPods = true;
         operator.rollOutPods = true;
