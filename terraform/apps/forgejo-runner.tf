@@ -47,6 +47,23 @@ spec:
   depends_on = [kubernetes_namespace_v1.forgejo]
 }
 
+resource "kubernetes_service_v1" "forgejo_runner" {
+  metadata {
+    name      = "forgejo-runner"
+    namespace = var.forgejo_ns
+  }
+
+  spec {
+    cluster_ip = "None"
+
+    selector = {
+      "app" = "forgejo-runner"
+    }
+  }
+
+  depends_on = [kubernetes_namespace_v1.forgejo]
+}
+
 resource "kubernetes_stateful_set_v1" "forgejo_runner" {
   metadata {
     name      = "forgejo-runner"
