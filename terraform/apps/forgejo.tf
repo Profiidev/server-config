@@ -16,7 +16,7 @@ resource "helm_release" "forgejo" {
     ingress_class  = var.ingress_class
   })]
 
-  depends_on = [kubernetes_namespace_v1.forgejo, module.forgejo_oidc]
+  depends_on = [kubernetes_namespace_v1.forgejo, module.forgejo_oidc, module.forgejo_s3]
 }
 
 resource "kubectl_manifest" "forgejo_egress" {
@@ -96,6 +96,22 @@ module "forgejo_oidc" {
 
   client_id_key     = "key"
   client_secret_key = "secret"
+
+  depends_on = [kubernetes_namespace_v1.forgejo]
+}
+
+module "forgejo_s3" {
+  source = "../modules/garage-key"
+
+  name      = "forgejo-s3"
+  namespace = var.forgejo_ns
+  buckets   = ["forgejo"]
+
+  secret_template = {
+    accessKeyIdKey     = "FORGEJO__storage__MINIO_ACCESS_KEY_ID"
+    secretAccessKeyKey = "FORGEJO__storage__MINIO_SECRET_ACCESS_KEY"
+    hostKey            = "FORGEJO__storage__MINIO_ENDPOINT"
+  }
 
   depends_on = [kubernetes_namespace_v1.forgejo]
 }

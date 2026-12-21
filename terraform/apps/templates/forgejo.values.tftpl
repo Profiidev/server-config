@@ -46,17 +46,17 @@ deployment:
     - name: FORGEJO__storage__MINIO_ACCESS_KEY_ID
       valueFrom:
         secretKeyRef:
-          name: forgejo-secrets
+          name: forgejo-s3
           key: FORGEJO__storage__MINIO_ACCESS_KEY_ID
     - name: FORGEJO__storage__MINIO_SECRET_ACCESS_KEY
       valueFrom:
         secretKeyRef:
-          name: forgejo-secrets
+          name: forgejo-s3
           key: FORGEJO__storage__MINIO_SECRET_ACCESS_KEY
     - name: FORGEJO__storage__MINIO_ENDPOINT
       valueFrom:
         secretKeyRef:
-          name: forgejo-secrets
+          name: forgejo-s3
           key: FORGEJO__storage__MINIO_ENDPOINT
 
 serviceAccount:

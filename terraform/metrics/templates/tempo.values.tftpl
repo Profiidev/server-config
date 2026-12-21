@@ -23,7 +23,7 @@ tempo:
     "config.expand-env": "true"
   extraEnvFrom:
     - secretRef:
-        name: lgtm
+        name: tempo-s3
 
 extraVolumes:
   - name: cluster-ca-cert

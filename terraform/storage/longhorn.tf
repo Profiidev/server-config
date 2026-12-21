@@ -17,28 +17,6 @@ resource "helm_release" "longhorn" {
   })]
 }
 
-resource "kubectl_manifest" "longhorn_secret" {
-  yaml_body = <<YAML
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: longhorn-secret
-  namespace: ${kubernetes_namespace_v1.storage.metadata[0].name}
-spec:
-  refreshInterval: 5m
-  secretStoreRef:
-    name: ${var.cluster_secret_store}
-    kind: ClusterSecretStore
-  target:
-    name: longhorn-secret
-  dataFrom:
-  - extract:
-      key: tools/longhorn
-  YAML
-
-  depends_on = [helm_release.longhorn]
-}
-
 resource "kubectl_manifest" "longhorn_db_backup" {
   yaml_body = <<YAML
 apiVersion: longhorn.io/v1beta2
@@ -85,7 +63,8 @@ metadata:
   namespace: ${kubernetes_namespace_v1.storage.metadata[0].name}
 spec:
   backupTargetURL: "s3://longhorn@garage/"
-  credentialSecret: "longhorn-secret"
+  # written by the longhorn-s3 GarageKey from the db stage
+  credentialSecret: "longhorn-s3"
   pollInterval: 5m0s
 YAML
 

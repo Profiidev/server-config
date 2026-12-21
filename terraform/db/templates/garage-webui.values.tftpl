@@ -5,9 +5,9 @@ config:
     root_url: "https://garage.profidev.io"
 
   garage:
-    endpoint: "http://garage.garage.svc.cluster.local:3900"
+    endpoint: "http://${cluster}.${namespace}.svc.cluster.local:3900"
     region: "garage"
-    admin_endpoint: "http://garage-0.garage-headless.${namespace}.svc.cluster.local:3903"
+    admin_endpoint: "http://${cluster}.${namespace}.svc.cluster.local:3903"
 
 ingress:
   enabled: true

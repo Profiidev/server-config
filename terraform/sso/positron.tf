@@ -24,6 +24,9 @@ spec:
       valuesObject:
         secret:
           storeName: ${var.cluster_secret_store}
+        extraEnvFrom:
+          - secretRef:
+              name: ${module.positron_s3.secret_name}
         k8s:
           enabled: true
         metrics:
@@ -136,4 +139,14 @@ resource "null_resource" "wait_for_positron_crds" {
   }
 
   depends_on = [null_resource.wait_for_positron]
+}
+
+module "positron_s3" {
+  source = "../modules/garage-key"
+
+  name      = "positron-s3"
+  namespace = var.positron_ns
+  buckets   = ["positron"]
+
+  depends_on = [kubernetes_namespace_v1.positron]
 }

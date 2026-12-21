@@ -27,6 +27,8 @@ spec:
         extraEnvFrom:
           - secretRef:
               name: ${module.hibernation_oidc.secret_name}
+          - secretRef:
+              name: ${module.hibernation_s3.secret_name}
         metrics:
           enabled: true
           serviceMonitor:
@@ -133,6 +135,16 @@ module "hibernation_oidc" {
 
   client_id_key     = "OIDC_CLIENT_ID"
   client_secret_key = "OIDC_CLIENT_SECRET"
+
+  depends_on = [kubernetes_namespace_v1.hibernation]
+}
+
+module "hibernation_s3" {
+  source = "../modules/garage-key"
+
+  name      = "hibernation-s3"
+  namespace = var.hibernation_ns
+  buckets   = ["hibernation"]
 
   depends_on = [kubernetes_namespace_v1.hibernation]
 }

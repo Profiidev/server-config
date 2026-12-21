@@ -15,8 +15,6 @@ module "positron" {
 
   secret_path = "apps/positron"
 
-  s3_bucket = "positron"
-
   db_name     = "positron"
   db_password = random_password.postgres_password.result
 
@@ -27,7 +25,7 @@ module "positron" {
     ALLOWED_ORIGINS = "http://tauri.localhost,http://localhost:1420,tauri://localhost"
   })
 
-  depends_on = [null_resource.garage_init, helm_release.postgres]
+  depends_on = [helm_release.postgres]
 }
 
 module "crowdsec" {
@@ -54,8 +52,6 @@ module "hibernation" {
 
   secret_path = "db/hibernation"
 
-  s3_bucket = "hibernation"
-
   db_name     = "hibernation"
   db_password = random_password.postgres_password.result
 
@@ -65,7 +61,7 @@ module "hibernation" {
     VIRTUAL_HOST_ROUTING = "true"
   })
 
-  depends_on = [null_resource.garage_init, helm_release.postgres]
+  depends_on = [helm_release.postgres]
 }
 
 module "auto_clean_bot" {
@@ -100,21 +96,19 @@ module "forgejo" {
 
   secret_path = "tools/forgejo"
 
-  s3_bucket         = "forgejo"
-  s3_access_key_var = "FORGEJO__storage__MINIO_ACCESS_KEY_ID"
-  s3_secret_key_var = "FORGEJO__storage__MINIO_SECRET_ACCESS_KEY"
-
   db_name     = "forgejo"
   db_password = random_password.postgres_password.result
 
   additional_secrets = {
-    FORGEJO__database__HOST          = "postgres-postgresql.${var.pg_ns}.svc:5432"
-    FORGEJO__database__USER          = "postgres"
-    FORGEJO__database__PASSWD        = random_password.postgres_password.result
+    FORGEJO__database__HOST   = "postgres-postgresql.${var.pg_ns}.svc:5432"
+    FORGEJO__database__USER   = "postgres"
+    FORGEJO__database__PASSWD = random_password.postgres_password.result
+    # unused since Forgejo reads forgejo-s3; kept because changing this map replaces
+    # terraform_data.app_secret, whose destroy provisioner wipes the whole Vault path
     FORGEJO__storage__MINIO_ENDPOINT = "garage.${var.garage_ns}.svc.cluster.local:3900"
   }
 
-  depends_on = [null_resource.garage_init, helm_release.postgres]
+  depends_on = [helm_release.postgres]
 }
 
 resource "random_password" "runner_secret" {
@@ -127,8 +121,6 @@ module "forgejo-runner" {
 
   secret_path = "tools/forgejo-runner"
 
-  s3_bucket = "forgejo-runner"
-
   db_name     = "forgejo_runner"
   db_password = random_password.postgres_password.result
 
@@ -136,7 +128,7 @@ module "forgejo-runner" {
     CACHE_SECRET = random_password.runner_secret.result
   }
 
-  depends_on = [null_resource.garage_init, helm_release.postgres]
+  depends_on = [helm_release.postgres]
 }
 
 module "sure" {
@@ -158,7 +150,7 @@ module "sure" {
     DATABASE_URL              = "postgresql://postgres:${urlencode(random_password.postgres_password.result)}@postgres-postgresql.${var.pg_ns}.svc:5432/sure?sslmode=disable"
   }
 
-  depends_on = [null_resource.garage_init, helm_release.postgres]
+  depends_on = [helm_release.postgres]
 }
 
 resource "random_id" "pelican_app_key" {

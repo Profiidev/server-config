@@ -18,6 +18,9 @@ spec:
       valuesObject:
         secret:
           storeName: ${var.cluster_secret_store}
+        extraEnvFrom:
+          - secretRef:
+              name: ${module.forgejo_runner_s3.secret_name}
   destination:
     server: https://kubernetes.default.svc
     namespace: ${var.forgejo_ns}
@@ -32,6 +35,16 @@ spec:
       - PruneLast=true
       - PrunePropagationPolicy=foreground
   YAML
+
+  depends_on = [kubernetes_namespace_v1.forgejo]
+}
+
+module "forgejo_runner_s3" {
+  source = "../modules/garage-key"
+
+  name      = "forgejo-runner-s3"
+  namespace = var.forgejo_ns
+  buckets   = ["forgejo-runner"]
 
   depends_on = [kubernetes_namespace_v1.forgejo]
 }
