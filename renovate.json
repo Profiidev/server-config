@@ -13,6 +13,12 @@
       "matchManagers": ["custom.regex"],
       "matchPackageNames": ["code.forgejo.org/forgejo/forgejo"],
       "pinDigests": false
+    },
+    {
+      "description": "restarts the database and can contain a new major version, merge by hand",
+      "matchPackageNames": ["bitnami/postgresql"],
+      "groupName": null,
+      "automerge": false
     }
   ],
   "customManagers": [
@@ -21,7 +27,7 @@
       "customType": "regex",
       "managerFilePatterns": ["/\\.tftpl$/"],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*tag: (?<currentValue>\\S+)"
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*tag: (?<currentValue>\\S+)(?:\\n\\s*digest: (?<currentDigest>\\S+))?"
       ]
     }
   ]

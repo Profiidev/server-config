@@ -39,6 +39,22 @@ jobs:
             terraform -chdir=./terraform/$dir validate
           done
 
+  postgres-major:
+    name: Check Postgres major version
+    runs-on: ubuntu-latest
+    env:
+      # change only together with a data migration
+      EXPECTED_MAJOR: "18"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Read the version of the pinned image
+        run: |
+          DIGEST=$(grep -A2 'depName=bitnami/postgresql$' terraform/db/templates/postgres.values.tftpl | awk '/digest:/ {print $2}')
+          VERSION=$(docker buildx imagetools inspect "bitnami/postgresql@${DIGEST:?no digest found}" --format '{{ json .Image }}' \
+            | jq -r '."linux/amd64".config.Labels["org.opencontainers.image.version"]')
+          echo "Pinned image contains Postgres $VERSION"
+          test "${VERSION%%.*}" = "$EXPECTED_MAJOR"
+
   flake-check:
     name: Check nix flake
     runs-on: ubuntu-latest

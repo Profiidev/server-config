@@ -4,11 +4,11 @@ locals {
   garage_buckets = toset([
     "loki-admin", "loki-chunk", "loki-ruler",
     "mimir-alert", "mimir-blocks", "mimir-ruler",
-    "tempo", "longhorn", "positron", "hibernation", "forgejo", "forgejo-runner",
+    "tempo", "longhorn", "postgres", "positron", "hibernation", "forgejo", "forgejo-runner",
   ])
 
   # namespaces whose GarageKeys may reference the cluster and buckets in var.garage_ns
-  garage_key_namespaces = ["longhorn", "metrics", "forgejo", "hibernation", "positron"]
+  garage_key_namespaces = ["longhorn", "metrics", "forgejo", "hibernation", "positron", "postgres"]
 }
 
 resource "helm_release" "garage_operator" {

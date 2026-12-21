@@ -1,3 +1,10 @@
+# Bitnami only publishes "latest" for free. A digest update can contain a new Postgres
+# major version, which does not start on the existing data. The check workflow blocks that.
+image:
+  # renovate: datasource=docker depName=bitnami/postgresql
+  tag: latest
+  digest: sha256:ba3a722cc92ac9117df59b3253734667e805fab90b01f4df50368f7964d44567
+
 auth:
   username: "postgres"
   password: "${password}"
@@ -8,6 +15,10 @@ rbac:
 
 metrics:
   enabled: true
+  image:
+    # renovate: datasource=docker depName=bitnami/postgres-exporter
+    tag: latest
+    digest: sha256:5c8a8d1d70291225b690aa2d0fd9278378a41a8f729edc1466608a79a185bbd5
   serviceMonitor:
     enabled: true
 

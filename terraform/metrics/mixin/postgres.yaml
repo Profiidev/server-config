@@ -103,3 +103,14 @@ groups:
     for: 5m
     labels:
       severity: warning
+  - alert: PostgreSQLBackupMissing
+    annotations:
+      description: The nightly dump of the Postgres databases has not succeeded in the last 26 hours.
+      summary: Postgres has no recent dump.
+    expr: |
+      time() - kube_cronjob_status_last_successful_time{namespace="postgres", cronjob="postgres-backup"} > 26 * 3600
+      or
+      absent(kube_cronjob_status_last_successful_time{namespace="postgres", cronjob="postgres-backup"})
+    for: 1h
+    labels:
+      severity: warning
