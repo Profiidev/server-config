@@ -1,10 +1,10 @@
-resource "kubernetes_namespace" "pelican" {
+resource "kubernetes_namespace_v1" "pelican" {
   metadata {
     name = var.pelican_ns
   }
 }
 
-resource "kubernetes_namespace" "pelican_system" {
+resource "kubernetes_namespace_v1" "pelican_system" {
   metadata {
     name = var.pelican_system_ns
   }
@@ -29,7 +29,7 @@ spec:
       key: apps/pelican
   YAML
 
-  depends_on = [kubernetes_namespace.pelican]
+  depends_on = [kubernetes_namespace_v1.pelican]
 }
 
 resource "kubectl_manifest" "pelican_tls_options" {
@@ -46,7 +46,7 @@ spec:
       - ${var.cloudflare_ca_cert_var}
   YAML
 
-  depends_on = [kubernetes_namespace.pelican]
+  depends_on = [kubernetes_namespace_v1.pelican]
 }
 
 # Positron, plugin hub, composer packages and the wings gateway are all public HTTPS
@@ -55,7 +55,7 @@ module "pelican_egress" {
 
   namespace = var.pelican_ns
 
-  depends_on = [kubernetes_namespace.pelican]
+  depends_on = [kubernetes_namespace_v1.pelican]
 }
 
 # The gateway calls the Panel through its public URL
@@ -64,7 +64,7 @@ module "pelican_system_egress" {
 
   namespace = var.pelican_system_ns
 
-  depends_on = [kubernetes_namespace.pelican_system]
+  depends_on = [kubernetes_namespace_v1.pelican_system]
 }
 
 resource "helm_release" "pelican_panel" {
@@ -122,7 +122,7 @@ resource "terraform_data" "pelican_setup" {
     EOT
   }
 
-  depends_on = [helm_release.pelican_panel, kubernetes_namespace.pelican_system]
+  depends_on = [helm_release.pelican_panel, kubernetes_namespace_v1.pelican_system]
 }
 
 # The Panel stores the credentials in its database, so they are written again if the client changes.
@@ -196,7 +196,7 @@ spec:
           port: 2022
   YAML
 
-  depends_on = [kubernetes_namespace.pelican_system]
+  depends_on = [kubernetes_namespace_v1.pelican_system]
 }
 
 module "pelican_oidc" {
@@ -212,5 +212,5 @@ module "pelican_oidc" {
   client_id_key     = "OIDC_CLIENT_ID"
   client_secret_key = "OIDC_CLIENT_SECRET"
 
-  depends_on = [kubernetes_namespace.pelican]
+  depends_on = [kubernetes_namespace_v1.pelican]
 }

@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "garage" {
+resource "kubernetes_namespace_v1" "garage" {
   metadata {
     name = var.garage_ns
   }
@@ -14,7 +14,7 @@ resource "helm_release" "garage" {
   repository = "https://profiidev.github.io/helm-charts"
   chart      = "garage"
   version    = "0.9.5"
-  namespace  = kubernetes_namespace.garage.metadata[0].name
+  namespace  = kubernetes_namespace_v1.garage.metadata[0].name
 
   values = [templatefile("${path.module}/templates/garage.values.tftpl", {
     token = random_password.garage_token.result
@@ -24,7 +24,7 @@ resource "helm_release" "garage" {
 resource "null_resource" "garage_init" {
   provisioner "local-exec" {
     command = <<-EOT
-      EXEC="kubectl exec -n ${kubernetes_namespace.garage.metadata[0].name} garage-0 -c garage -- /garage"
+      EXEC="kubectl exec -n ${kubernetes_namespace_v1.garage.metadata[0].name} garage-0 -c garage -- /garage"
       NODE_ID=$($EXEC node id -q)
       $EXEC layout assign $NODE_ID -z default -c 107GB
       $EXEC layout show
@@ -40,10 +40,10 @@ resource "helm_release" "garage_webui" {
   repository = "https://helm.noste.dev"
   chart      = "garage-ui"
   version    = "0.14.0"
-  namespace  = kubernetes_namespace.garage.metadata[0].name
+  namespace  = kubernetes_namespace_v1.garage.metadata[0].name
 
   values = [templatefile("${path.module}/templates/garage-webui.values.tftpl", {
-    namespace       = kubernetes_namespace.garage.metadata[0].name
+    namespace       = kubernetes_namespace_v1.garage.metadata[0].name
     ingress_class   = var.ingress_class
     cloudflare_cert = var.cloudflare_cert_var
   })]
@@ -75,7 +75,7 @@ spec:
       key: tools/garage-proxy
   YAML
 
-  depends_on = [kubernetes_namespace.garage]
+  depends_on = [kubernetes_namespace_v1.garage]
 }
 
 resource "kubectl_manifest" "garage_oidc_middleware" {
@@ -99,7 +99,7 @@ spec:
         - "email"
   YAML
 
-  depends_on = [kubernetes_namespace.garage]
+  depends_on = [kubernetes_namespace_v1.garage]
 }
 
 resource "kubectl_manifest" "garage_tls_options" {
@@ -116,7 +116,7 @@ spec:
       - ${var.cloudflare_ca_cert_var}
   YAML
 
-  depends_on = [kubernetes_namespace.garage]
+  depends_on = [kubernetes_namespace_v1.garage]
 }
 
 

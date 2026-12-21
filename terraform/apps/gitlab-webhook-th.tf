@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "gitlab_webhook_th" {
+resource "kubernetes_namespace_v1" "gitlab_webhook_th" {
   metadata {
     name = var.gitlab_webhook_th_ns
   }
@@ -23,7 +23,7 @@ spec:
       key: apps/gitlab-webhook-th
   YAML
 
-  depends_on = [kubernetes_namespace.gitlab_webhook_th]
+  depends_on = [kubernetes_namespace_v1.gitlab_webhook_th]
 }
 
 resource "kubernetes_deployment_v1" "gitlab_webhook_th" {
@@ -94,7 +94,7 @@ resource "kubernetes_deployment_v1" "gitlab_webhook_th" {
     }
   }
 
-  depends_on = [kubernetes_namespace.gitlab_webhook_th]
+  depends_on = [kubernetes_namespace_v1.gitlab_webhook_th]
 }
 
 resource "kubernetes_service_v1" "gitlab_webhook_th" {
@@ -179,5 +179,5 @@ spec:
               protocol: TCP
   YAML
 
-  depends_on = [kubernetes_namespace.gitlab_webhook_th]
+  depends_on = [kubernetes_namespace_v1.gitlab_webhook_th]
 }

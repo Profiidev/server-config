@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "storage" {
+resource "kubernetes_namespace_v1" "storage" {
   metadata {
     name = var.storage_ns
   }
@@ -9,7 +9,7 @@ resource "helm_release" "longhorn" {
   repository = "https://charts.longhorn.io"
   chart      = "longhorn"
   version    = "1.13.0"
-  namespace  = kubernetes_namespace.storage.metadata[0].name
+  namespace  = kubernetes_namespace_v1.storage.metadata[0].name
 
   values = [templatefile("${path.module}/templates/longhorn.values.tftpl", {
     #! Affinity
@@ -23,7 +23,7 @@ apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: longhorn-secret
-  namespace: ${kubernetes_namespace.storage.metadata[0].name}
+  namespace: ${kubernetes_namespace_v1.storage.metadata[0].name}
 spec:
   refreshInterval: 5m
   secretStoreRef:
@@ -45,7 +45,7 @@ apiVersion: longhorn.io/v1beta2
 kind: RecurringJob
 metadata:
   name: longhorn-db-backup
-  namespace: ${kubernetes_namespace.storage.metadata[0].name}
+  namespace: ${kubernetes_namespace_v1.storage.metadata[0].name}
 spec:
   cron: "0 0/4 * * ?"
   task: backup-force-create
@@ -62,7 +62,7 @@ apiVersion: longhorn.io/v1beta2
 kind: RecurringJob
 metadata:
   name: longhorn-fs-trim
-  namespace: ${kubernetes_namespace.storage.metadata[0].name}
+  namespace: ${kubernetes_namespace_v1.storage.metadata[0].name}
 spec:
   # every 4h but off 00:00 and clear of node scrub (03:00) / nix gc (04:00-04:40), which together starved etcd
   cron: "30 2/4 * * ?"
@@ -82,7 +82,7 @@ apiVersion: longhorn.io/v1beta2
 kind: BackupTarget
 metadata:
   name: default
-  namespace: ${kubernetes_namespace.storage.metadata[0].name}
+  namespace: ${kubernetes_namespace_v1.storage.metadata[0].name}
 spec:
   backupTargetURL: "s3://longhorn@garage/"
   credentialSecret: "longhorn-secret"

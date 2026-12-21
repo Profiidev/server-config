@@ -44,7 +44,7 @@ spec:
       key: tools/forgejo-runner
   YAML
 
-  depends_on = [kubernetes_namespace.forgejo]
+  depends_on = [kubernetes_namespace_v1.forgejo]
 }
 
 resource "kubernetes_stateful_set_v1" "forgejo_runner" {
@@ -237,5 +237,5 @@ resource "kubernetes_stateful_set_v1" "forgejo_runner" {
     }
   }
 
-  depends_on = [kubernetes_namespace.forgejo]
+  depends_on = [kubernetes_namespace_v1.forgejo]
 }

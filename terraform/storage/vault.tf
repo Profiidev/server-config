@@ -3,7 +3,7 @@ resource "helm_release" "vault" {
   repository = "https://helm.releases.hashicorp.com"
   chart      = "vault"
   version    = "0.34.1"
-  namespace  = kubernetes_namespace.secrets.metadata[0].name
+  namespace  = kubernetes_namespace_v1.secrets.metadata[0].name
 
   values = [templatefile("${path.module}/templates/vault.values.tftpl", {
     cert_var               = var.vault_cert_var
@@ -23,13 +23,13 @@ resource "helm_release" "vault_auto_unseal" {
   repository = "https://profiidev.github.io/helm-charts"
   chart      = "vault-auto-unseal"
   version    = "0.1.12"
-  namespace  = kubernetes_namespace.secrets.metadata[0].name
+  namespace  = kubernetes_namespace_v1.secrets.metadata[0].name
 
   values = [templatefile("${path.module}/templates/vault-auto-unseal.values.tftpl", {
     key_1_var  = "vault-unseal-key-1"
     key_2_var  = "vault-unseal-key-2"
     key_3_var  = "vault-unseal-key-3"
-    secrets_ns = kubernetes_namespace.secrets.metadata[0].name
+    secrets_ns = kubernetes_namespace_v1.secrets.metadata[0].name
   })]
 
   depends_on = [
@@ -127,7 +127,7 @@ apiVersion: traefik.io/v1alpha1
 kind: ServersTransport
 metadata:
   name: vault-transport
-  namespace: ${kubernetes_namespace.secrets.metadata[0].name}
+  namespace: ${kubernetes_namespace_v1.secrets.metadata[0].name}
 spec:
   insecureSkipVerify: true
   YAML
@@ -139,7 +139,7 @@ apiVersion: traefik.io/v1alpha1
 kind: TLSOption
 metadata:
   name: vault-tls-options
-  namespace: ${kubernetes_namespace.secrets.metadata[0].name}
+  namespace: ${kubernetes_namespace_v1.secrets.metadata[0].name}
 spec:
   clientAuth:
     clientAuthType: RequireAndVerifyClientCert

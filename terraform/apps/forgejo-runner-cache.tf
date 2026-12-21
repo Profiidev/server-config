@@ -33,5 +33,5 @@ spec:
       - PrunePropagationPolicy=foreground
   YAML
 
-  depends_on = [kubernetes_namespace.forgejo]
+  depends_on = [kubernetes_namespace_v1.forgejo]
 }

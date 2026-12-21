@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "external-dns" {
+resource "kubernetes_namespace_v1" "external-dns" {
   metadata {
     name = var.external_dns_ns
   }
@@ -8,7 +8,7 @@ resource "helm_release" "external-dns" {
   name       = "external-dns"
   repository = "https://kubernetes-sigs.github.io/external-dns"
   chart      = "external-dns"
-  namespace  = kubernetes_namespace.external-dns.metadata[0].name
+  namespace  = kubernetes_namespace_v1.external-dns.metadata[0].name
   version    = "1.24.0"
 
   values = [
@@ -25,7 +25,7 @@ apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: external-dns
-  namespace: ${kubernetes_namespace.external-dns.metadata[0].name}
+  namespace: ${kubernetes_namespace_v1.external-dns.metadata[0].name}
 spec:
   refreshInterval: 5m
   secretStoreRef:
@@ -44,7 +44,7 @@ module "external_np_external_dns" {
 
   namespace = var.external_dns_ns
 
-  depends_on = [kubernetes_namespace.external-dns]
+  depends_on = [kubernetes_namespace_v1.external-dns]
 }
 
 locals {

@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "hibernation" {
+resource "kubernetes_namespace_v1" "hibernation" {
   metadata {
     name = var.hibernation_ns
   }
@@ -90,7 +90,7 @@ spec:
       - PrunePropagationPolicy=foreground
   YAML
 
-  depends_on = [kubernetes_namespace.hibernation]
+  depends_on = [kubernetes_namespace_v1.hibernation]
 }
 
 resource "kubectl_manifest" "hibernation_egress" {
@@ -117,7 +117,7 @@ spec:
               protocol: TCP
   YAML
 
-  depends_on = [kubernetes_namespace.hibernation]
+  depends_on = [kubernetes_namespace_v1.hibernation]
 }
 
 module "hibernation_oidc" {
@@ -134,5 +134,5 @@ module "hibernation_oidc" {
   client_id_key     = "OIDC_CLIENT_ID"
   client_secret_key = "OIDC_CLIENT_SECRET"
 
-  depends_on = [kubernetes_namespace.hibernation]
+  depends_on = [kubernetes_namespace_v1.hibernation]
 }

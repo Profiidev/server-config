@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "gluon" {
+resource "kubernetes_namespace_v1" "gluon" {
   metadata {
     name = var.gluon_ns
   }
@@ -148,5 +148,5 @@ spec:
       - PrunePropagationPolicy=foreground
   YAML
 
-  depends_on = [kubernetes_namespace.gluon]
+  depends_on = [kubernetes_namespace_v1.gluon]
 }

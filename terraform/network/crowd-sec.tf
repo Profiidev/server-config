@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "crowdsec" {
+resource "kubernetes_namespace_v1" "crowdsec" {
   metadata {
     name = var.crowdsec_ns
   }
@@ -24,7 +24,7 @@ metadata:
   namespace: ${var.crowdsec_ns}
 YAML
 
-  depends_on = [kubernetes_namespace.crowdsec]
+  depends_on = [kubernetes_namespace_v1.crowdsec]
 }
 
 resource "kubectl_manifest" "crowdsec_agent_self_label" {
@@ -40,7 +40,7 @@ rules:
     verbs: ["get", "patch"]
 YAML
 
-  depends_on = [kubernetes_namespace.crowdsec]
+  depends_on = [kubernetes_namespace_v1.crowdsec]
 }
 
 resource "kubectl_manifest" "crowdsec_agent_self_label_binding" {
@@ -60,7 +60,7 @@ subjects:
     namespace: ${var.crowdsec_ns}
 YAML
 
-  depends_on = [kubernetes_namespace.crowdsec]
+  depends_on = [kubernetes_namespace_v1.crowdsec]
 }
 
 # Bot detection signs its challenge cookies with this; a fixed value keeps cookies
@@ -85,7 +85,7 @@ resource "helm_release" "crowdsec" {
   ]
 
   depends_on = [
-    kubernetes_namespace.crowdsec,
+    kubernetes_namespace_v1.crowdsec,
     kubectl_manifest.crowdsec_agent_sa,
     kubectl_manifest.crowdsec_agent_self_label_binding,
     kubectl_manifest.crowdsec_db_secrets,
@@ -141,7 +141,7 @@ spec:
       key: db/crowdsec
   YAML
 
-  depends_on = [kubernetes_namespace.crowdsec]
+  depends_on = [kubernetes_namespace_v1.crowdsec]
 }
 
 module "external_np_crowdsec" {
@@ -149,7 +149,7 @@ module "external_np_crowdsec" {
 
   namespace = var.crowdsec_ns
 
-  depends_on = [kubernetes_namespace.crowdsec]
+  depends_on = [kubernetes_namespace_v1.crowdsec]
 }
 
 resource "helm_release" "crowdsec_web_ui" {
@@ -168,7 +168,7 @@ resource "helm_release" "crowdsec_web_ui" {
     })
   ]
 
-  depends_on = [kubernetes_namespace.crowdsec]
+  depends_on = [kubernetes_namespace_v1.crowdsec]
 }
 
 resource "kubectl_manifest" "crowdsec_proxy_secrets" {
@@ -190,7 +190,7 @@ spec:
       key: tools/crowdsec-proxy
   YAML
 
-  depends_on = [kubernetes_namespace.crowdsec]
+  depends_on = [kubernetes_namespace_v1.crowdsec]
 }
 
 resource "kubectl_manifest" "crowdsec_oidc_middleware" {
@@ -214,7 +214,7 @@ spec:
         - "email"
   YAML
 
-  depends_on = [kubernetes_namespace.crowdsec]
+  depends_on = [kubernetes_namespace_v1.crowdsec]
 }
 
 resource "kubectl_manifest" "crowdsec_tls_options" {
@@ -231,5 +231,5 @@ spec:
       - ${var.cloudflare_ca_cert_var}
   YAML
 
-  depends_on = [kubernetes_namespace.crowdsec]
+  depends_on = [kubernetes_namespace_v1.crowdsec]
 }

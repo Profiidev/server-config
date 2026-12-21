@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "positron" {
+resource "kubernetes_namespace_v1" "positron" {
   metadata {
     name = var.positron_ns
   }
@@ -58,7 +58,7 @@ spec:
       - PrunePropagationPolicy=foreground
   YAML
 
-  depends_on = [kubernetes_namespace.positron]
+  depends_on = [kubernetes_namespace_v1.positron]
 }
 resource "kubectl_manifest" "positron_tls_options" {
   yaml_body = <<YAML
@@ -74,7 +74,7 @@ spec:
       - ${var.cloudflare_ca_cert_var}
   YAML
 
-  depends_on = [kubernetes_namespace.positron]
+  depends_on = [kubernetes_namespace_v1.positron]
 }
 
 resource "kubectl_manifest" "positron_egress" {
@@ -101,7 +101,7 @@ spec:
               protocol: TCP
   YAML
 
-  depends_on = [kubernetes_namespace.positron]
+  depends_on = [kubernetes_namespace_v1.positron]
 }
 
 resource "null_resource" "wait_for_positron" {

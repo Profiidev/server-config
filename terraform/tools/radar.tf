@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "radar" {
+resource "kubernetes_namespace_v1" "radar" {
   metadata {
     name = var.radar_ns
   }
@@ -18,7 +18,7 @@ resource "helm_release" "radar" {
     argo_ns             = var.argo_ns
   })]
 
-  depends_on = [kubernetes_namespace.radar, terraform_data.radar_argocd_token]
+  depends_on = [kubernetes_namespace_v1.radar, terraform_data.radar_argocd_token]
 }
 
 resource "kubectl_manifest" "radar_secrets" {
@@ -40,7 +40,7 @@ spec:
       key: tools/radar
   YAML
 
-  depends_on = [kubernetes_namespace.radar]
+  depends_on = [kubernetes_namespace_v1.radar]
 }
 
 resource "kubectl_manifest" "radar_oidc_middleware" {
@@ -64,7 +64,7 @@ spec:
         - "email"
   YAML
 
-  depends_on = [kubernetes_namespace.radar]
+  depends_on = [kubernetes_namespace_v1.radar]
 }
 
 resource "kubectl_manifest" "radar_tls_options" {
@@ -81,7 +81,7 @@ spec:
       - ${var.cloudflare_ca_cert_var}
   YAML
 
-  depends_on = [kubernetes_namespace.radar]
+  depends_on = [kubernetes_namespace_v1.radar]
 }
 
 # rke2's CIS profile only allows same-namespace ingress in kube-system; without this Radar falls back to an API server port-forward
@@ -146,5 +146,5 @@ resource "terraform_data" "radar_argocd_token" {
     EOT
   }
 
-  depends_on = [helm_release.argocd, kubernetes_namespace.radar]
+  depends_on = [helm_release.argocd, kubernetes_namespace_v1.radar]
 }

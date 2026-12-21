@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "secrets" {
+resource "kubernetes_namespace_v1" "secrets" {
   metadata {
     name = var.secrets_ns
   }
@@ -9,7 +9,7 @@ resource "helm_release" "external_secrets" {
   repository = "https://charts.external-secrets.io"
   chart      = "external-secrets"
   version    = "2.15.0"
-  namespace  = kubernetes_namespace.secrets.metadata[0].name
+  namespace  = kubernetes_namespace_v1.secrets.metadata[0].name
 
   values = [templatefile("${path.module}/templates/external-secrets.values.tftpl", {
   })]

@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "metrics" {
+resource "kubernetes_namespace_v1" "metrics" {
   metadata {
     name = var.metrics_ns
   }
@@ -9,12 +9,12 @@ resource "helm_release" "k8s_dashboards" {
   repository = "https://prometheus-community.github.io/helm-charts"
   chart      = "kube-prometheus-stack"
   version    = "94.2.2"
-  namespace  = kubernetes_namespace.metrics.metadata[0].name
+  namespace  = kubernetes_namespace_v1.metrics.metadata[0].name
 
   values = [templatefile("${path.module}/templates/kube-prom.values.tftpl", {})]
 }
 
-resource "kubernetes_service" "kubelet_metrics" {
+resource "kubernetes_service_v1" "kubelet_metrics" {
   metadata {
     name      = "prometheus-kube-prometheus-kubelet"
     namespace = "kube-system"
@@ -39,7 +39,7 @@ resource "kubernetes_service" "kubelet_metrics" {
 
 data "kubernetes_nodes" "all" {}
 
-resource "kubernetes_endpoints" "kubelet_metrics" {
+resource "kubernetes_endpoints_v1" "kubelet_metrics" {
   metadata {
     name      = "prometheus-kube-prometheus-kubelet"
     namespace = "kube-system"

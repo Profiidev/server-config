@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "cert" {
+resource "kubernetes_namespace_v1" "cert" {
   metadata {
     name = var.cert_ns
   }
@@ -13,7 +13,7 @@ resource "helm_release" "cert_manager" {
 
   values = [templatefile("${path.module}/templates/cert-manager.values.tftpl", {})]
 
-  depends_on = [kubernetes_namespace.cert]
+  depends_on = [kubernetes_namespace_v1.cert]
 }
 
 resource "kubectl_manifest" "cert_manager_secrets" {
@@ -35,7 +35,7 @@ spec:
       key: certs/cert-manager
   YAML
 
-  depends_on = [kubernetes_namespace.cert]
+  depends_on = [kubernetes_namespace_v1.cert]
 }
 
 resource "kubectl_manifest" "cert_issuer" {
@@ -95,7 +95,7 @@ spec:
               protocol: TCP
   YAML
 
-  depends_on = [kubernetes_namespace.cert]
+  depends_on = [kubernetes_namespace_v1.cert]
 }
 
 resource "kubernetes_network_policy_v1" "cert_ns" {
@@ -116,7 +116,7 @@ resource "kubernetes_network_policy_v1" "cert_ns" {
     policy_types = ["Ingress"]
   }
 
-  depends_on = [kubernetes_namespace.cert]
+  depends_on = [kubernetes_namespace_v1.cert]
 }
 
 resource "kubectl_manifest" "acme_allow" {

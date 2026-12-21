@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "sure" {
+resource "kubernetes_namespace_v1" "sure" {
   metadata {
     name = var.sure_ns
   }
@@ -17,7 +17,7 @@ resource "helm_release" "sure" {
     namespace           = var.sure_ns
   })]
 
-  depends_on = [kubernetes_namespace.sure, module.sure_oidc]
+  depends_on = [kubernetes_namespace_v1.sure, module.sure_oidc]
 }
 
 resource "kubectl_manifest" "sure_secrets" {
@@ -39,7 +39,7 @@ spec:
       key: apps/sure
   YAML
 
-  depends_on = [kubernetes_namespace.sure]
+  depends_on = [kubernetes_namespace_v1.sure]
 }
 
 resource "kubectl_manifest" "sure_tls_options" {
@@ -56,7 +56,7 @@ spec:
       - ${var.cloudflare_ca_cert_var}
   YAML
 
-  depends_on = [kubernetes_namespace.sure]
+  depends_on = [kubernetes_namespace_v1.sure]
 }
 
 resource "kubectl_manifest" "sure_egress" {
@@ -83,7 +83,7 @@ spec:
               protocol: TCP
   YAML
 
-  depends_on = [kubernetes_namespace.sure]
+  depends_on = [kubernetes_namespace_v1.sure]
 }
 
 module "sure_oidc" {
@@ -98,5 +98,5 @@ module "sure_oidc" {
   client_id_key     = "OIDC_CLIENT_ID"
   client_secret_key = "OIDC_CLIENT_SECRET"
 
-  depends_on = [kubernetes_namespace.sure]
+  depends_on = [kubernetes_namespace_v1.sure]
 }

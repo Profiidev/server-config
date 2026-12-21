@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "tailscale" {
+resource "kubernetes_namespace_v1" "tailscale" {
   metadata {
     name = var.tailscale_ns
   }
@@ -14,7 +14,7 @@ resource "helm_release" "tailscale" {
   values = [templatefile("${path.module}/templates/tailscale.values.tftpl", {
   })]
 
-  depends_on = [kubernetes_namespace.tailscale]
+  depends_on = [kubernetes_namespace_v1.tailscale]
 }
 
 resource "kubectl_manifest" "tailscale_secrets" {
@@ -36,7 +36,7 @@ spec:
       key: tools/tailscale
   YAML
 
-  depends_on = [kubernetes_namespace.tailscale]
+  depends_on = [kubernetes_namespace_v1.tailscale]
 }
 
 resource "kubectl_manifest" "tailscale_egress" {
@@ -56,7 +56,7 @@ spec:
         - all
   YAML
 
-  depends_on = [kubernetes_namespace.tailscale]
+  depends_on = [kubernetes_namespace_v1.tailscale]
 }
 
 resource "kubectl_manifest" "tailscale_ingress" {
@@ -76,7 +76,7 @@ spec:
             k8s:io.kubernetes.pod.namespace: ${var.tailscale_ns}
   YAML
 
-  depends_on = [kubernetes_namespace.tailscale]
+  depends_on = [kubernetes_namespace_v1.tailscale]
 }
 
 # pod SNAT randomizes source ports (hard NAT), so peers never connect directly
@@ -114,5 +114,5 @@ spec:
       - "10.43.0.0/16"
   YAML
 
-  depends_on = [kubernetes_namespace.tailscale, helm_release.tailscale, kubectl_manifest.tailscale_proxy_class]
+  depends_on = [kubernetes_namespace_v1.tailscale, helm_release.tailscale, kubectl_manifest.tailscale_proxy_class]
 }

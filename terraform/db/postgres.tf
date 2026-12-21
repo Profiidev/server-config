@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "pg" {
+resource "kubernetes_namespace_v1" "pg" {
   metadata {
     name = var.pg_ns
   }
@@ -20,5 +20,5 @@ resource "helm_release" "postgres" {
     password = random_password.postgres_password.result
   })]
 
-  depends_on = [kubernetes_namespace.pg]
+  depends_on = [kubernetes_namespace_v1.pg]
 }

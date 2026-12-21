@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "forgejo" {
+resource "kubernetes_namespace_v1" "forgejo" {
   metadata {
     name = var.forgejo_ns
   }
@@ -16,7 +16,7 @@ resource "helm_release" "forgejo" {
     ingress_class  = var.ingress_class
   })]
 
-  depends_on = [kubernetes_namespace.forgejo, module.forgejo_oidc]
+  depends_on = [kubernetes_namespace_v1.forgejo, module.forgejo_oidc]
 }
 
 resource "kubectl_manifest" "forgejo_egress" {
@@ -36,7 +36,7 @@ spec:
         - all
   YAML
 
-  depends_on = [kubernetes_namespace.forgejo]
+  depends_on = [kubernetes_namespace_v1.forgejo]
 }
 
 resource "kubectl_manifest" "forgejo_ssh" {
@@ -60,7 +60,7 @@ spec:
           port: 2222
   YAML
 
-  depends_on = [kubernetes_namespace.forgejo]
+  depends_on = [kubernetes_namespace_v1.forgejo]
 }
 
 resource "kubectl_manifest" "forgejo_secret" {
@@ -82,7 +82,7 @@ spec:
       key: tools/forgejo
   YAML
 
-  depends_on = [kubernetes_namespace.forgejo]
+  depends_on = [kubernetes_namespace_v1.forgejo]
 }
 
 module "forgejo_oidc" {
@@ -97,5 +97,5 @@ module "forgejo_oidc" {
   client_id_key     = "key"
   client_secret_key = "secret"
 
-  depends_on = [kubernetes_namespace.forgejo]
+  depends_on = [kubernetes_namespace_v1.forgejo]
 }

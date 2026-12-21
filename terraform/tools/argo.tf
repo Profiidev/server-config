@@ -1,4 +1,4 @@
-resource "kubernetes_namespace" "argo" {
+resource "kubernetes_namespace_v1" "argo" {
   metadata {
     name = var.argo_ns
   }
@@ -17,7 +17,7 @@ resource "helm_release" "argocd" {
     namespace     = var.argo_ns
   })]
 
-  depends_on = [kubernetes_namespace.argo]
+  depends_on = [kubernetes_namespace_v1.argo]
 }
 
 resource "kubectl_manifest" "argo_secret" {
@@ -43,7 +43,7 @@ spec:
       key: tools/argo
   YAML
 
-  depends_on = [kubernetes_namespace.argo]
+  depends_on = [kubernetes_namespace_v1.argo]
 }
 
 module "external_np_argo" {
@@ -51,7 +51,7 @@ module "external_np_argo" {
 
   namespace = var.argo_ns
 
-  depends_on = [kubernetes_namespace.argo]
+  depends_on = [kubernetes_namespace_v1.argo]
 }
 
 resource "kubectl_manifest" "argocd_transport" {
@@ -65,5 +65,5 @@ spec:
   insecureSkipVerify: true
   YAML
 
-  depends_on = [kubernetes_namespace.argo]
+  depends_on = [kubernetes_namespace_v1.argo]
 }
