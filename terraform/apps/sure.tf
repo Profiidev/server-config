@@ -17,7 +17,7 @@ resource "helm_release" "sure" {
     namespace           = var.sure_ns
   })]
 
-  depends_on = [kubernetes_namespace.sure]
+  depends_on = [kubernetes_namespace.sure, module.sure_oidc]
 }
 
 resource "kubectl_manifest" "sure_secrets" {
@@ -82,6 +82,21 @@ spec:
             - port: "465"
               protocol: TCP
   YAML
+
+  depends_on = [kubernetes_namespace.sure]
+}
+
+module "sure_oidc" {
+  source = "../modules/positron-oidc"
+
+  namespace    = var.sure_ns
+  name         = "sure"
+  client_name  = "Sure"
+  redirect_uri = "https://sure.profidev.io/auth/openid_connect/callback"
+  groups       = ["Sure", "Sure Admin"]
+
+  client_id_key     = "OIDC_CLIENT_ID"
+  client_secret_key = "OIDC_CLIENT_SECRET"
 
   depends_on = [kubernetes_namespace.sure]
 }

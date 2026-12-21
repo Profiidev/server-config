@@ -24,6 +24,9 @@ spec:
       valuesObject:
         secret:
           storeName: ${var.cluster_secret_store}
+        extraEnvFrom:
+          - secretRef:
+              name: ${module.hibernation_oidc.secret_name}
         metrics:
           enabled: true
           serviceMonitor:
@@ -113,6 +116,23 @@ spec:
             - port: "465"
               protocol: TCP
   YAML
+
+  depends_on = [kubernetes_namespace.hibernation]
+}
+
+module "hibernation_oidc" {
+  source = "../modules/positron-oidc"
+
+  namespace    = var.hibernation_ns
+  name         = "hibernation"
+  client_name  = "Hibernation"
+  redirect_uri = "https://cache.profidev.io/api/auth/oidc/callback"
+  scopes       = ["openid", "profile", "email", "image"]
+  groups       = ["Hibernation", "Hibernation Admin"]
+  require_pkce = true
+
+  client_id_key     = "OIDC_CLIENT_ID"
+  client_secret_key = "OIDC_CLIENT_SECRET"
 
   depends_on = [kubernetes_namespace.hibernation]
 }

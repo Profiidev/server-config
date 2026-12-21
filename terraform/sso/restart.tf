@@ -10,11 +10,13 @@ resource "null_resource" "restart_for_sso" {
   }
 
   depends_on = [
-    module.longhorn,
-    module.alloy,
-    module.treafik,
-    module.radar,
-    module.argocd,
-    module.grafana,
+    module.longhorn_oidc,
+    module.crowdsec_oidc,
+    module.garage_oidc,
+    module.alloy_oidc,
+    module.traefik_oidc,
+    module.radar_oidc,
+    module.argocd_oidc,
+    module.grafana_oidc,
   ]
 }

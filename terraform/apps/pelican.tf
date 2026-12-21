@@ -84,7 +84,7 @@ resource "helm_release" "pelican_panel" {
   depends_on = [kubectl_manifest.pelican_secrets, module.pelican_egress]
 }
 
-# One-time Panel bootstrap: Positron login, break-glass admin and the node the gateway serves.
+# One-time Panel bootstrap: login plugin, break-glass admin and the node the gateway serves.
 # Reads secrets from the synced k8s Secret so they never land in Terraform state.
 resource "terraform_data" "pelican_setup" {
   input = {
@@ -101,18 +101,6 @@ resource "terraform_data" "pelican_setup" {
 
       $EXEC php artisan tinker --execute='app(App\Services\Helpers\PluginService::class)->downloadPluginFromUrl("https://hub.pelican.dev/plugins/generic-oidc-providers/download/276/generic-oidc-providers.zip", "generic-oidc-providers", "49ffce269cc51c4f3aaedeeb8bff9f3153443654d7b803415aaac53bf64254b0");'
       $EXEC php artisan p:plugin:install generic-oidc-providers
-
-      $EXEC env CLIENT_ID="$(secret OIDC_CLIENT_ID)" CLIENT_SECRET="$(secret OIDC_CLIENT_SECRET)" php artisan tinker --execute='Boy132\GenericOIDCProviders\Models\GenericOIDCProvider::forceCreate([
-        "id" => "positron",
-        "display_name" => "Positron",
-        "base_url" => "https://profidev.io/api/oauth",
-        "client_id" => getenv("CLIENT_ID"),
-        "client_secret" => getenv("CLIENT_SECRET"),
-        "create_missing_users" => true,
-        "link_missing_users" => true,
-        "verify_jwt" => false,
-        "use_pkce" => true,
-      ]);'
 
       $EXEC php artisan p:user:make --admin=1 --email=admin@profidev.io --username=admin --password="$(secret ADMIN_PASSWORD)"
       # Positron login links to this user by email; promote it if a login already created it
@@ -135,6 +123,40 @@ resource "terraform_data" "pelican_setup" {
   }
 
   depends_on = [helm_release.pelican_panel, kubernetes_namespace.pelican_system]
+}
+
+# The Panel stores the credentials in its database, so they are written again if the client changes.
+# After rotating the secret run apply with -replace=terraform_data.pelican_oidc
+resource "terraform_data" "pelican_oidc" {
+  input = {
+    ns     = var.pelican_ns
+    secret = module.pelican_oidc.secret_name
+  }
+
+  triggers_replace = module.pelican_oidc.client_uid
+
+  provisioner "local-exec" {
+    command = <<-EOT
+      set -euo pipefail
+
+      EXEC="kubectl exec -n ${self.input.ns} deploy/pelican-panel -c panel --"
+      secret() { kubectl get secret ${self.input.secret} -n ${self.input.ns} -o jsonpath="{.data.$1}" | base64 -d; }
+
+      $EXEC env CLIENT_ID="$(secret OIDC_CLIENT_ID)" CLIENT_SECRET="$(secret OIDC_CLIENT_SECRET)" php artisan tinker --execute='Boy132\GenericOIDCProviders\Models\GenericOIDCProvider::findOrNew("positron")->forceFill([
+        "id" => "positron",
+        "display_name" => "Positron",
+        "base_url" => "https://profidev.io/api/oauth",
+        "client_id" => getenv("CLIENT_ID"),
+        "client_secret" => getenv("CLIENT_SECRET"),
+        "create_missing_users" => true,
+        "link_missing_users" => true,
+        "verify_jwt" => false,
+        "use_pkce" => true,
+      ])->save();'
+    EOT
+  }
+
+  depends_on = [terraform_data.pelican_setup]
 }
 
 resource "helm_release" "pelican_k8s" {
@@ -175,4 +197,20 @@ spec:
   YAML
 
   depends_on = [kubernetes_namespace.pelican_system]
+}
+
+module "pelican_oidc" {
+  source = "../modules/positron-oidc"
+
+  namespace    = var.pelican_ns
+  name         = "pelican"
+  client_name  = "Pelican"
+  redirect_uri = "https://panel.profidev.io/auth/oauth/callback/positron"
+  groups       = ["Pelican", "Pelican Admin"]
+  require_pkce = true
+
+  client_id_key     = "OIDC_CLIENT_ID"
+  client_secret_key = "OIDC_CLIENT_SECRET"
+
+  depends_on = [kubernetes_namespace.pelican]
 }

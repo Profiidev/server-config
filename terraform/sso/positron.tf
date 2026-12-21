@@ -24,6 +24,8 @@ spec:
       valuesObject:
         secret:
           storeName: ${var.cluster_secret_store}
+        k8s:
+          enabled: true
         metrics:
           enabled: true
           serviceMonitor:
@@ -117,4 +119,21 @@ resource "null_resource" "wait_for_positron" {
   }
 
   depends_on = [kubectl_manifest.positron_app]
+}
+
+# Argo CD syncs the chart in the background, its hook job installs the CRDs
+resource "null_resource" "wait_for_positron_crds" {
+  provisioner "local-exec" {
+    command = <<-EOT
+      set -euo pipefail
+
+      until kubectl get crd oauthscopes.positron.profidev.io >/dev/null 2>&1; do
+        echo "Waiting for the Positron CRDs..."
+        sleep 5
+      done
+      kubectl wait --for=condition=Established --timeout=1m crd/oauthscopes.positron.profidev.io
+    EOT
+  }
+
+  depends_on = [null_resource.wait_for_positron]
 }

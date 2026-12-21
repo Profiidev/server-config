@@ -1,5 +1,11 @@
 locals {
   vault_exec = "kubectl exec -i vault-0 -n ${var.secrets_ns} -- vault"
+
+  # read in the shell, so the secret never lands in the Terraform state
+  read_vault_client = <<-EOT
+    CLIENT_ID=$(kubectl get secret ${module.vault_oidc.secret_name} -n ${var.secrets_ns} -o jsonpath='{.data.client-id}' | base64 -d)
+    CLIENT_SECRET=$(kubectl get secret ${module.vault_oidc.secret_name} -n ${var.secrets_ns} -o jsonpath='{.data.client-secret}' | base64 -d)
+  EOT
 }
 
 resource "terraform_data" "vault_oidc_policy" {
@@ -51,49 +57,6 @@ resource "terraform_data" "vault_oidc_group" {
   depends_on = [terraform_data.vault_oidc_policy]
 }
 
-resource "terraform_data" "vault_oidc_client" {
-  input = {
-    exec = local.positron_exec
-  }
-
-  provisioner "local-exec" {
-    command = <<-EOT
-      set -euo pipefail
-
-      GROUP_ID=$(${self.input.exec} group create "Vault Admin")
-      OUTPUT=$(${self.input.exec} oauth-client create Vault https://vault.profidev.io/ui/vault/auth/oidc/oidc/callback openid,profile,email "$GROUP_ID")
-
-      CLIENT_ID=$(echo "$OUTPUT" | jq -r '.id')
-      CLIENT_SECRET=$(echo "$OUTPUT" | jq -r '.secret')
-      echo "{\"client_id\": \"$CLIENT_ID\", \"client_secret\": \"$CLIENT_SECRET\"}" > ${path.module}/vault_oidc_client.json
-    EOT
-  }
-
-  provisioner "local-exec" {
-    when    = destroy
-    command = <<-EOT
-      set -euo pipefail
-
-      ${self.input.exec} group delete "Vault Admin"
-      ${self.input.exec} oauth-client delete Vault
-      rm -f ${path.module}/vault_oidc_client.json
-    EOT
-  }
-
-  depends_on = [null_resource.wait_for_positron]
-}
-
-data "local_sensitive_file" "vault_status" {
-  filename   = "${path.module}/vault_oidc_client.json"
-  depends_on = [terraform_data.vault_oidc_client]
-}
-
-locals {
-  vault_oidc_client   = jsondecode(data.local_sensitive_file.vault_status.content)
-  vault_client_id     = local.vault_oidc_client.client_id
-  vault_client_secret = local.vault_oidc_client.client_secret
-}
-
 resource "terraform_data" "vault_oidc_config" {
   input = {
     exec = local.vault_exec
@@ -103,16 +66,17 @@ resource "terraform_data" "vault_oidc_config" {
     command = <<-EOT
       set -euo pipefail
 
+      ${local.read_vault_client}
       ${local.vault_exec} auth enable oidc
 
       ${local.vault_exec} write auth/oidc/config \
-        oidc_client_id="${local.vault_client_id}" \
-        oidc_client_secret="${local.vault_client_secret}" \
+        oidc_client_id="$CLIENT_ID" \
+        oidc_client_secret="$CLIENT_SECRET" \
         default_role="default" \
         oidc_discovery_url="https://profidev.io/api/oauth"
 
       ${local.vault_exec} write auth/oidc/role/default \
-        bound_audiences="${local.vault_client_id}" \
+        bound_audiences="$CLIENT_ID" \
         allowed_redirect_uris="https://vault.profidev.io/ui/vault/auth/oidc/oidc/callback" \
         allowed_redirect_uris="http://localhost:8250/oidc/callback" \
         user_claim="email" \
@@ -131,7 +95,29 @@ resource "terraform_data" "vault_oidc_config" {
     EOT
   }
 
-  depends_on = [terraform_data.vault_oidc_group]
+  depends_on = [terraform_data.vault_oidc_group, module.vault_oidc]
+}
+
+# Vault stores the credentials itself, so they are written again if the client changes.
+# After rotating the secret run apply with -replace=terraform_data.vault_oidc_credentials
+resource "terraform_data" "vault_oidc_credentials" {
+  triggers_replace = module.vault_oidc.client_uid
+
+  provisioner "local-exec" {
+    command = <<-EOT
+      set -euo pipefail
+
+      kubectl exec vault-0 -n ${var.secrets_ns} -- vault login ${local.vault_token} >/dev/null
+      ${local.read_vault_client}
+      ${local.vault_exec} write auth/oidc/config \
+        oidc_client_id="$CLIENT_ID" \
+        oidc_client_secret="$CLIENT_SECRET" \
+        default_role="default" \
+        oidc_discovery_url="https://profidev.io/api/oauth"
+    EOT
+  }
+
+  depends_on = [terraform_data.vault_oidc_config]
 }
 
 resource "terraform_data" "vault_oidc_group_alias" {

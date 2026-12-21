@@ -90,8 +90,8 @@ spec:
     traefik-oidc-auth:
       Secret: "urn:k8s:secret:garage-proxy:secret"
       Provider:
-        ClientId: "urn:k8s:secret:garage-proxy:client-id"
-        ClientSecret: "urn:k8s:secret:garage-proxy:client-secret"
+        ClientId: "urn:k8s:secret:positron-garage:client-id"
+        ClientSecret: "urn:k8s:secret:positron-garage:client-secret"
         Url: "https://profidev.io/api/oauth"
       Scopes:
         - "openid"

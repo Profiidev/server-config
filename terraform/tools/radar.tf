@@ -55,8 +55,8 @@ spec:
     traefik-oidc-auth:
       Secret: "urn:k8s:secret:radar:secret"
       Provider:
-        ClientId: "urn:k8s:secret:radar:client-id"
-        ClientSecret: "urn:k8s:secret:radar:client-secret"
+        ClientId: "urn:k8s:secret:positron-radar:client-id"
+        ClientSecret: "urn:k8s:secret:positron-radar:client-secret"
         Url: "https://profidev.io/api/oauth"
       Scopes:
         - "openid"

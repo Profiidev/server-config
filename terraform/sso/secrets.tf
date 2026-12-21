@@ -1,6 +1,4 @@
 locals {
-  positron_exec = "kubectl exec -n ${var.positron_ns} deploy/positron -- positron"
-
   oidc_config_map = {
     SKIP_SETUP           = "true"
     OIDC_ENABLED         = "true"
@@ -20,12 +18,6 @@ module "longhorn" {
   secret_path   = "tools/longhorn-proxy"
   cookie_secret = true
 
-  oidc = {
-    client_name  = "Longhorn"
-    redirect_uri = "https://longhorn.profidev.io/oidc/callback"
-    scope        = "openid,profile,email"
-  }
-
   depends_on = [null_resource.wait_for_positron]
 }
 
@@ -34,12 +26,6 @@ module "crowdsec" {
 
   secret_path   = "tools/crowdsec-proxy"
   cookie_secret = true
-
-  oidc = {
-    client_name  = "Crowdsec"
-    redirect_uri = "https://crowdsec.profidev.io/oidc/callback"
-    scope        = "openid,profile,email"
-  }
 
   depends_on = [null_resource.wait_for_positron]
 }
@@ -50,12 +36,6 @@ module "garage" {
   secret_path   = "tools/garage-proxy"
   cookie_secret = true
 
-  oidc = {
-    client_name  = "Garage"
-    redirect_uri = "https://garage.profidev.io/oidc/callback"
-    scope        = "openid,profile,email"
-  }
-
   depends_on = [null_resource.wait_for_positron]
 }
 
@@ -64,12 +44,6 @@ module "alloy" {
 
   secret_path   = "apps/alloy-proxy"
   cookie_secret = true
-
-  oidc = {
-    client_name  = "Alloy"
-    redirect_uri = "https://alloy.profidev.io/oidc/callback"
-    scope        = "openid,profile,email"
-  }
 
   depends_on = [null_resource.wait_for_positron]
 }
@@ -80,12 +54,6 @@ module "treafik" {
   secret_path   = "tools/traefik-proxy"
   cookie_secret = true
 
-  oidc = {
-    client_name  = "Traefik"
-    redirect_uri = "https://traefik.profidev.io/oidc/callback"
-    scope        = "openid,profile,email"
-  }
-
   depends_on = [null_resource.wait_for_positron]
 }
 
@@ -94,12 +62,6 @@ module "radar" {
 
   secret_path   = "tools/radar"
   cookie_secret = true
-
-  oidc = {
-    client_name  = "Radar"
-    redirect_uri = "https://radar.profidev.io/oidc/callback"
-    scope        = "openid,profile,email"
-  }
 
   depends_on = [null_resource.wait_for_positron]
 }
@@ -129,15 +91,6 @@ module "forgejo" {
   secret_path = "tools/forgejo"
   create      = false
 
-  oidc = {
-    client_name  = "Forgejo"
-    redirect_uri = "https://git.profidev.io/user/oauth2/Positron/callback"
-    scope        = "openid,profile,email,image"
-  }
-
-  client_id_var     = "key"
-  client_secret_var = "secret"
-
   additional_secrets = {
     privateKey = data.local_file.forgejo_ssh_key.content
   }
@@ -149,16 +102,6 @@ module "argocd" {
   source = "../modules/app-oidc"
 
   secret_path = "tools/argo"
-
-  oidc = {
-    client_name  = "ArgoCD"
-    redirect_uri = "https://argocd.profidev.io/auth/callback"
-    scope        = "openid,profile,email"
-    admin_group  = "ArgoCD Admin"
-  }
-
-  client_id_var     = "oidc.positron.clientID"
-  client_secret_var = "oidc.positron.clientSecret"
 
   additional_secrets = {
     "webhook.github.secret" = var.github_webhook
@@ -173,49 +116,9 @@ module "hibernation" {
   secret_path = "db/hibernation"
   create      = false
 
-  oidc = {
-    client_name  = "Hibernation"
-    redirect_uri = "https://cache.profidev.io/api/auth/oidc/callback"
-    scope        = "openid,profile,email,image"
-    admin_group  = "Hibernation Admin"
-  }
-
-  require_pkce      = true
-  client_id_var     = "OIDC_CLIENT_ID"
-  client_secret_var = "OIDC_CLIENT_SECRET"
-
   additional_secrets = merge(local.oidc_config_map, {
     ADMIN_GROUP = "Hibernation Admin"
   })
-
-  depends_on = [null_resource.wait_for_positron]
-}
-
-module "grafana" {
-  source = "../modules/app-oidc"
-
-  secret_path = "apps/grafana-oidc"
-  create      = false
-
-  oidc = {
-    client_name  = "Grafana"
-    redirect_uri = "https://grafana.profidev.io/login/generic_oauth"
-    scope        = "openid,profile,email,grafana"
-    admin_group  = "Grafana Admin"
-  }
-
-  client_id_var     = "GF_AUTH_GENERIC_OAUTH_CLIENT_ID"
-  client_secret_var = "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET"
-
-  extra_oidc_create = <<-EOT
-    POLICY_ID=$(${local.positron_exec} oauth-policy create Grafana role Viewer $ADMIN_GROUP_ID:Admin)
-    ${local.positron_exec} oauth-scope create Grafana grafana $POLICY_ID
-  EOT
-
-  extra_oidc_destroy = <<-EOT
-    ${local.positron_exec} oauth-scope delete Grafana
-    ${local.positron_exec} oauth-policy delete Grafana
-  EOT
 
   depends_on = [null_resource.wait_for_positron]
 }
@@ -246,16 +149,6 @@ module "sure" {
   secret_path = "apps/sure"
   create      = false
 
-  oidc = {
-    client_name  = "Sure"
-    redirect_uri = "https://sure.profidev.io/auth/openid_connect/callback"
-    scope        = "openid,profile,email"
-    admin_group  = "Sure Admin"
-  }
-
-  client_id_var     = "OIDC_CLIENT_ID"
-  client_secret_var = "OIDC_CLIENT_SECRET"
-
   additional_secrets = {
     AUTH_LOCAL_LOGIN_ENABLED                     = "false"
     AUTH_LOCAL_ADMIN_OVERRIDE_ENABLED            = "false"
@@ -269,26 +162,6 @@ module "sure" {
     ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT = random_id.sure_encryption_key_derivation_salt.hex
     redis-password                               = random_id.sure_redis_password.hex
   }
-
-  depends_on = [null_resource.wait_for_positron]
-}
-
-module "pelican" {
-  source = "../modules/app-oidc"
-
-  secret_path = "apps/pelican"
-  create      = false
-
-  oidc = {
-    client_name  = "Pelican"
-    redirect_uri = "https://panel.profidev.io/auth/oauth/callback/positron"
-    scope        = "openid,profile,email"
-    admin_group  = "Pelican Admin"
-  }
-
-  require_pkce      = true
-  client_id_var     = "OIDC_CLIENT_ID"
-  client_secret_var = "OIDC_CLIENT_SECRET"
 
   depends_on = [null_resource.wait_for_positron]
 }

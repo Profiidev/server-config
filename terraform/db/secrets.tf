@@ -95,17 +95,6 @@ module "alert_bot" {
   }
 }
 
-module "grafana_dummy" {
-  source = "../modules/app-resources"
-
-  secret_path = "apps/grafana-oidc"
-
-  additional_secrets = {
-    GF_AUTH_GENERIC_OAUTH_CLIENT_ID     = ""
-    GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET = ""
-  }
-}
-
 module "forgejo" {
   source = "../modules/app-resources"
 

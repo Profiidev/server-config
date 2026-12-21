@@ -31,8 +31,8 @@ spec:
     traefik-oidc-auth:
       Secret: "urn:k8s:secret:longhorn-proxy:secret"
       Provider:
-        ClientId: "urn:k8s:secret:longhorn-proxy:client-id"
-        ClientSecret: "urn:k8s:secret:longhorn-proxy:client-secret"
+        ClientId: "urn:k8s:secret:positron-longhorn:client-id"
+        ClientSecret: "urn:k8s:secret:positron-longhorn:client-secret"
         Url: "https://profidev.io/api/oauth"
       Scopes:
         - "openid"

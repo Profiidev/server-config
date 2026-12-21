@@ -18,7 +18,9 @@ grafana.ini:
     role_attribute_strict: true
     allow_assign_grafana_admin: true
 envFromSecrets:
-  - name: grafana-oidc
+  # created by the sso stage, which runs after this one
+  - name: positron-grafana
+    optional: true
 sidecar:
   dashboards:
     enabled: true

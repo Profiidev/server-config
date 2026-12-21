@@ -44,8 +44,8 @@ spec:
     traefik-oidc-auth:
       Secret: "urn:k8s:secret:alloy-proxy:secret"
       Provider:
-        ClientId: "urn:k8s:secret:alloy-proxy:client-id"
-        ClientSecret: "urn:k8s:secret:alloy-proxy:client-secret"
+        ClientId: "urn:k8s:secret:positron-alloy:client-id"
+        ClientSecret: "urn:k8s:secret:positron-alloy:client-secret"
         Url: "https://profidev.io/api/oauth"
       Scopes:
         - "openid"

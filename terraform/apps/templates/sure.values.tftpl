@@ -2,6 +2,9 @@ rails:
   extraEnvFrom:
     - secretRef:
         name: sure
+    # last, so it wins over old credentials in the secret above
+    - secretRef:
+        name: positron-sure
   extraEnvVars:
     - name: DATABASE_URL
       valueFrom:

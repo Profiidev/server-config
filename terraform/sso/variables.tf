@@ -48,3 +48,26 @@ variable "metrics_ns" {
   description = "The namespace where metrics components will be deployed"
   type        = string
 }
+
+variable "storage_ns" {
+  description = "The namespace for Storage resources"
+  type        = string
+}
+
+variable "crowdsec_ns" {
+  description = "CrowdSec Namespace"
+  type        = string
+  default     = "crowdsec"
+}
+
+variable "garage_ns" {
+  description = "The namespace where Garage is deployed"
+  type        = string
+  default     = "garage"
+}
+
+variable "radar_ns" {
+  description = "The namespace for Radar resources"
+  type        = string
+  default     = "radar"
+}

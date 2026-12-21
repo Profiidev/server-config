@@ -26,6 +26,36 @@ node3 = "<node3 IP or hostname>"
 7. sso: Configure Single Sign-On (SSO) services and authentication mechanisms.
 8. apps: Deploy application services.
 
+## OAuth clients
+
+Positron runs a controller for the `positron.profidev.io` custom resources. `modules/positron-oidc` creates the groups,
+the OAuth client and its access. The client ID and secret are in the Secret `positron-<app>` in the namespace of the app,
+not in Vault. Apps from the stages before sso are in `sso/oidc.tf`, the others are next to the app in the apps stage.
+
+To rotate a client secret delete the Secret. Positron creates a new one within 5 minutes, then restart the app. Vault and
+the Pelican Panel store a copy, update it with `terraform apply -replace=terraform_data.vault_oidc_credentials` (sso) or
+`-replace=terraform_data.pelican_oidc` (apps).
+
+### Migration from the `positron` CLI
+
+Needs a Positron chart with `k8s.enabled` and an app version that has the `crds` command.
+
+1. `just plan sso`: the plan must only forget the `app_oidc` and `vault_oidc_client` resources, not destroy them.
+2. `just apply sso`: takes over the existing clients and groups and generates new client secrets. From here on the login to
+   the apps fails until they use the new Secret.
+3. `just apply` for network, tools, metrics, apps and then db. db removes the old Grafana secret from Vault, so it must
+   run after metrics.
+4. Restart what reads the Secrets only on start:
+   `kubectl rollout restart daemonset -n kube-system rke2-traefik`,
+   `kubectl rollout restart deployment -n argo argocd-server` and `kubectl rollout restart deployment -n metrics grafana`
+5. Delete `sso/removed.tf` and `sso/vault_oidc_client.json`.
+6. Remove the unused keys from Vault:
+   - `client-id`, `client-secret`: tools/longhorn-proxy, tools/crowdsec-proxy, tools/garage-proxy, apps/alloy-proxy,
+     tools/traefik-proxy, tools/radar
+   - `key`, `secret`: tools/forgejo
+   - `oidc.positron.clientID`, `oidc.positron.clientSecret`: tools/argo
+   - `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`: db/hibernation, apps/sure, apps/pelican
+
 ## Destory
 
 Confirm flags: 2. storage: Confirm longhorn deletion 5. tools: Remove finalizer from cdi resource
