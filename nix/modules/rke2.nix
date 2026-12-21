@@ -137,6 +137,32 @@ in
               ''{"verdict":["DROPPED","ERROR"]}''
               ''{"event_type":[{"type":129}]}''
             ];
+            # leaves out node_labels: KubeVirt CPU labels, 91% of the raw log volume
+            fieldMask = [
+              "time"
+              "verdict"
+              "drop_reason_desc"
+              "IP"
+              "l4"
+              "l7"
+              "Type"
+              "traffic_direction"
+              "is_reply"
+              "node_name"
+              "Summary"
+              "source_names"
+              "destination_names"
+              "source.identity"
+              "source.namespace"
+              "source.pod_name"
+              "source.workloads"
+              "source.labels"
+              "destination.identity"
+              "destination.namespace"
+              "destination.pod_name"
+              "destination.workloads"
+              "destination.labels"
+            ];
           };
         };
       };
