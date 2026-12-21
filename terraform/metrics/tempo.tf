@@ -7,7 +7,5 @@ resource "helm_release" "tempo" {
   version    = "3.2.1"
   namespace  = var.metrics_ns
 
-  values = [templatefile("${path.module}/templates/tempo.values.tftpl", {
-    ca_hash = local.ca_hash
-  })]
+  values = [templatefile("${path.module}/templates/tempo.values.tftpl", {})]
 }

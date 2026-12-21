@@ -6,7 +6,6 @@ resource "helm_release" "mimir" {
   namespace  = var.metrics_ns
 
   values = [templatefile("${path.module}/templates/mimir.values.tftpl", {
-    ca_hash   = local.ca_hash
     namespace = var.metrics_ns
   })]
 }

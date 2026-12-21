@@ -18,17 +18,6 @@ spec:
       valuesObject:
         secret:
           storeName: ${var.cluster_secret_store}
-        bot:
-          extraVolumes:
-            - name: cluster-ca-cert
-              secret:
-                defaultMode: 420
-                secretName: kube-root-ca.crt
-          extraVolumeMounts:
-            - name: cluster-ca-cert
-              readOnly: true
-              subPath: ${local.ca_hash}.0
-              mountPath: /etc/ssl/certs/${local.ca_hash}.0
 
   destination:
     server: https://kubernetes.default.svc

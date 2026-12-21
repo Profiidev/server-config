@@ -1,3 +1,12 @@
+data "external" "cluster_ca_cert" {
+  program = ["bash", "-c", <<EOT
+    kubectl config view --raw --minify --flatten \
+     -o jsonpath='{.clusters[].cluster.certificate-authority-data}' | base64 -d |\
+     jq -R -s '{ca: .}'
+  EOT
+  ]
+}
+
 locals {
   csr_conf_content = templatefile("${path.module}/templates/csr.conf.tftpl", {
     namespace = var.secrets_ns

@@ -13,10 +13,6 @@ resource "helm_release" "external_secrets" {
 
   values = [templatefile("${path.module}/templates/external-secrets.values.tftpl", {
   })]
-
-  depends_on = [
-    kubernetes_secret_v1.cluster_ca_cert_secret
-  ]
 }
 
 resource "kubectl_manifest" "cluster_secret_store" {

@@ -5,7 +5,5 @@ resource "helm_release" "loki" {
   version    = "7.7.0"
   namespace  = var.metrics_ns
 
-  values = [templatefile("${path.module}/templates/loki.values.tftpl", {
-    ca_hash = local.ca_hash
-  })]
+  values = [templatefile("${path.module}/templates/loki.values.tftpl", {})]
 }

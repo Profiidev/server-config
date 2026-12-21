@@ -14,19 +14,8 @@ tempo:
         secret_key: "$${GRAFANA_TEMPO_S3_SECRET_KEY}"
         insecure: true
         forcepathstyle: true
-  extraVolumeMounts:
-    - mountPath: /etc/ssl/certs/${ca_hash}.0
-      subPath: ${ca_hash}.0
-      name: cluster-ca-cert
-      readOnly: true
   extraArgs:
     "config.expand-env": "true"
   extraEnvFrom:
     - secretRef:
         name: tempo-s3
-
-extraVolumes:
-  - name: cluster-ca-cert
-    secret:
-      defaultMode: 420
-      secretName: kube-root-ca.crt

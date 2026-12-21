@@ -57,14 +57,6 @@ variable "sure_ns" {
   default     = "sure"
 }
 
-data "local_file" "ca_hash" {
-  filename = "${path.module}/../storage/certs/ca.hash"
-}
-
-locals {
-  ca_hash = data.local_file.ca_hash.content
-}
-
 variable "gitlab_webhook_th_ns" {
   description = "The namespace where the Claude GitLab webhook for TH is deployed"
   type        = string

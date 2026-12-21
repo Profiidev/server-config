@@ -29,11 +29,13 @@ resource "helm_release" "vault_auto_unseal" {
     key_1_var  = "vault-unseal-key-1"
     key_2_var  = "vault-unseal-key-2"
     key_3_var  = "vault-unseal-key-3"
+    cert_var   = var.vault_cert_var
+    cert_prop  = var.vault_cert_prop
     secrets_ns = kubernetes_namespace_v1.secrets.metadata[0].name
   })]
 
   depends_on = [
-    kubernetes_secret_v1.cluster_ca_cert_secret,
+    kubernetes_secret_v1.vault_tls_secret,
     kubernetes_secret_v1.vault_unseal_key
   ]
 }

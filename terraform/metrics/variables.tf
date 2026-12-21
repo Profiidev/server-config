@@ -32,11 +32,3 @@ variable "argo_ns" {
   description = "The namespace where ArgoCD is deployed"
   type        = string
 }
-
-data "local_file" "ca_hash" {
-  filename = "${path.module}/../storage/certs/ca.hash"
-}
-
-locals {
-  ca_hash = data.local_file.ca_hash.content
-}

@@ -3,16 +3,6 @@ networkPolicy:
 
 global:
   dnsService: "rke2-coredns-rke2-coredns"
-  extraVolumes:
-    - name: cluster-ca-cert
-      secret:
-        defaultMode: 420
-        secretName: kube-root-ca.crt
-  extraVolumeMounts:
-    - mountPath: /etc/ssl/certs/${ca_hash}.0
-      subPath: ${ca_hash}.0
-      name: cluster-ca-cert
-      readOnly: true
   extraArgs:
     - "-config.expand-env=true"
   extraEnvFrom:
@@ -73,16 +63,6 @@ gateway:
   enabled: false
 
 singleBinary:
-  extraVolumes:
-    - name: cluster-ca-cert
-      secret:
-        defaultMode: 420
-        secretName: kube-root-ca.crt
-  extraVolumeMounts:
-    - mountPath: /etc/ssl/certs/${ca_hash}.0
-      subPath: ${ca_hash}.0
-      name: cluster-ca-cert
-      readOnly: true
   extraArgs:
     - "-config.expand-env=true"
   extraEnvFrom:

@@ -5,9 +5,7 @@ resource "helm_release" "alloy" {
   version    = "1.16.0"
   namespace  = var.metrics_ns
 
-  values = [templatefile("${path.module}/templates/alloy.values.tftpl", {
-    ca_hash = local.ca_hash
-  })]
+  values = [templatefile("${path.module}/templates/alloy.values.tftpl", {})]
 
   depends_on = [kubectl_manifest.alloy_sa_token]
 }
