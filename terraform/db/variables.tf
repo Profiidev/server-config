@@ -30,31 +30,3 @@ variable "pg_ns" {
   default     = "postgres"
 }
 
-variable "smtp_password" {
-  description = "The password for the SMTP server"
-  type        = string
-  sensitive   = true
-}
-
-variable "smtp_username" {
-  description = "The username for the SMTP server"
-  type        = string
-}
-
-variable "apod_api_key" {
-  description = "The API key for the Astronomy Picture of the Day API"
-  type        = string
-  sensitive   = true
-}
-
-variable "discord_token" {
-  description = "The token for the Discord bot used by the auto-clean bot"
-  type        = string
-  sensitive   = true
-}
-
-variable "discord_alert_webhook" {
-  description = "The webhook URL for sending alerts to Discord"
-  type        = string
-  sensitive   = true
-}

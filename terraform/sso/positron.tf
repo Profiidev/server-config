@@ -1,3 +1,17 @@
+locals {
+  positron_config = {
+    SITE_URL          = "https://profidev.io"
+    ALLOWED_ORIGINS   = "http://tauri.localhost,http://localhost:1420,tauri://localhost"
+    SMTP_SERVER       = "smtp.protonmail.ch"
+    SMTP_PORT         = "587"
+    SMTP_USERNAME     = var.smtp_username
+    SMTP_FROM_ADDRESS = var.smtp_username
+    SMTP_FROM_NAME    = "Positron"
+    SMTP_ENABLED      = "true"
+    SMTP_USE_TLS      = "false"
+  }
+}
+
 resource "kubernetes_namespace_v1" "positron" {
   metadata {
     name = var.positron_ns
@@ -24,6 +38,8 @@ spec:
       valuesObject:
         secret:
           storeName: ${var.cluster_secret_store}
+        config:
+          ${indent(10, yamlencode(local.positron_config))}
         extraEnvFrom:
           - secretRef:
               name: ${module.positron_s3.secret_name}
@@ -63,7 +79,7 @@ spec:
       - PrunePropagationPolicy=foreground
   YAML
 
-  depends_on = [kubernetes_namespace_v1.positron]
+  depends_on = [kubernetes_namespace_v1.positron, module.positron_secrets]
 }
 resource "kubectl_manifest" "positron_tls_options" {
   yaml_body = <<YAML
@@ -159,4 +175,15 @@ module "positron_db" {
   namespace = var.positron_ns
 
   depends_on = [kubernetes_namespace_v1.positron]
+}
+
+module "positron_secrets" {
+  source = "../modules/vault-push"
+
+  name = "positron"
+  path = "apps/positron"
+  values = {
+    SMTP_PASSWORD = var.smtp_password
+    APOD_API_KEY  = var.apod_api_key
+  }
 }

@@ -1,3 +1,27 @@
+locals {
+  hibernation_config = {
+    SITE_URL             = "https://cache.profidev.io"
+    VIRTUAL_HOST_ROUTING = "true"
+    ADMIN_GROUP          = "Hibernation Admin"
+    SKIP_SETUP           = "true"
+    OIDC_ENABLED         = "true"
+    OIDC_ISSUER          = "https://profidev.io/api/oauth"
+    OIDC_SCOPES          = "openid email profile image"
+    OIDC_GROUP_SYNC      = "true"
+    OIDC_IMAGE_SYNC      = "true"
+    OIDC_PKCE            = "true"
+    SSO_INSTANT_REDIRECT = "true"
+    SSO_CREATE_USER      = "true"
+    SMTP_SERVER          = "smtp.protonmail.ch"
+    SMTP_PORT            = "587"
+    SMTP_USERNAME        = var.smtp_username
+    SMTP_FROM_ADDRESS    = var.smtp_username
+    SMTP_FROM_NAME       = "Hibernation"
+    SMTP_ENABLED         = "true"
+    SMTP_USE_TLS         = "false"
+  }
+}
+
 resource "kubernetes_namespace_v1" "hibernation" {
   metadata {
     name = var.hibernation_ns
@@ -24,6 +48,8 @@ spec:
       valuesObject:
         secret:
           storeName: ${var.cluster_secret_store}
+        config:
+          ${indent(10, yamlencode(local.hibernation_config))}
         extraEnvFrom:
           - secretRef:
               name: ${module.hibernation_oidc.secret_name}
@@ -157,4 +183,14 @@ module "hibernation_db" {
   namespace = var.hibernation_ns
 
   depends_on = [kubernetes_namespace_v1.hibernation]
+}
+
+module "hibernation_secrets" {
+  source = "../modules/vault-push"
+
+  name = "hibernation"
+  path = "db/hibernation"
+  values = {
+    SMTP_PASSWORD = var.smtp_password
+  }
 }

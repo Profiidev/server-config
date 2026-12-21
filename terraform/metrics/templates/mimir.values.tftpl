@@ -82,12 +82,11 @@ alertmanager:
             send_resolved: true
   extraVolumes:
     - name: discord-webhook
-      secret:
-        defaultMode: 420
-        secretName: discord-webhook
+      configMap:
+        name: alertmanager-discord
   extraVolumeMounts:
     - mountPath: /etc/alertmanager/config/discord_webhook_url
-      subPath: proxy
+      subPath: url
       name: discord-webhook
       readOnly: true
 

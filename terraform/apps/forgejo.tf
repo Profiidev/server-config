@@ -17,7 +17,7 @@ resource "helm_release" "forgejo" {
     db_secret      = module.forgejo_db.secret_name
   })]
 
-  depends_on = [kubernetes_namespace_v1.forgejo, module.forgejo_oidc, module.forgejo_s3]
+  depends_on = [kubernetes_namespace_v1.forgejo, module.forgejo_oidc, module.forgejo_s3, module.forgejo_secrets]
 }
 
 resource "kubectl_manifest" "forgejo_egress" {
@@ -130,4 +130,19 @@ module "forgejo_db" {
   }
 
   depends_on = [kubernetes_namespace_v1.forgejo]
+}
+
+# SSH key Forgejo signs its own commits with (merges, web edits, wiki)
+resource "tls_private_key" "forgejo_signing" {
+  algorithm = "ED25519"
+}
+
+module "forgejo_secrets" {
+  source = "../modules/vault-push"
+
+  name = "forgejo"
+  path = "tools/forgejo"
+  values = {
+    privateKey = tls_private_key.forgejo_signing.private_key_openssh
+  }
 }

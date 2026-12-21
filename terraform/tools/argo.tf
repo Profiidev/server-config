@@ -43,7 +43,17 @@ spec:
       key: tools/argo
   YAML
 
-  depends_on = [kubernetes_namespace_v1.argo]
+  depends_on = [kubernetes_namespace_v1.argo, module.argo_secrets]
+}
+
+module "argo_secrets" {
+  source = "../modules/vault-push"
+
+  name = "argo"
+  path = "tools/argo"
+  values = {
+    "webhook.github.secret" = var.github_webhook
+  }
 }
 
 module "external_np_argo" {

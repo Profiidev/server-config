@@ -19,6 +19,8 @@ spec:
         secret:
           storeName: ${var.cluster_secret_store}
         bot:
+          config:
+            RUST_LOG: info
           extraEnvFrom:
             - secretRef:
                 name: ${module.auto_clean_bot_db.secret_name}
@@ -44,4 +46,14 @@ module "auto_clean_bot_db" {
 
   name      = "auto-clean-bot"
   namespace = var.metrics_ns
+}
+
+module "auto_clean_bot_secrets" {
+  source = "../modules/vault-push"
+
+  name = "auto-clean-bot"
+  path = "apps/auto-clean-bot"
+  values = {
+    DISCORD_TOKEN = var.discord_token
+  }
 }

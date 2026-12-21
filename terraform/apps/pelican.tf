@@ -82,7 +82,7 @@ resource "helm_release" "pelican_panel" {
     db_secret           = module.pelican_db.secret_name
   })]
 
-  depends_on = [kubectl_manifest.pelican_secrets, module.pelican_egress]
+  depends_on = [kubectl_manifest.pelican_secrets, module.pelican_egress, module.pelican_secrets]
 }
 
 # One-time Panel bootstrap: login plugin, break-glass admin and the node the gateway serves.
@@ -230,4 +230,24 @@ module "pelican_db" {
   }
 
   depends_on = [kubernetes_namespace_v1.pelican]
+}
+
+resource "random_id" "pelican_app_key" {
+  byte_length = 32
+}
+
+resource "random_password" "pelican_admin_password" {
+  length  = 32
+  special = false
+}
+
+module "pelican_secrets" {
+  source = "../modules/vault-push"
+
+  name = "pelican"
+  path = "apps/pelican"
+  values = {
+    APP_KEY        = "base64:${random_id.pelican_app_key.b64_std}"
+    ADMIN_PASSWORD = random_password.pelican_admin_password.result
+  }
 }

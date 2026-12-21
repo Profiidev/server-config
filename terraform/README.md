@@ -32,12 +32,6 @@ extra_app_filter = "<CrowdSec AppSec filter expression for requests of the extra
 
 Confirm flags: 2. storage: Confirm longhorn deletion
 
-### Remove resource modules (app-secrets, app-resources):
-
-1. Set `enabled = false` in the respective module blocks in terraform
-2. Run `terraform apply` to update the infrastructure and remove the resources associated with these modules
-3. After the resources are removed, you can optionally delete the module blocks from terraform if they are no longer needed.
-
 ## Required secrets in Vault
 
 ### After Storage setup (step 2)

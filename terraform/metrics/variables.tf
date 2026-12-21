@@ -32,3 +32,15 @@ variable "argo_ns" {
   description = "The namespace where ArgoCD is deployed"
   type        = string
 }
+
+variable "discord_token" {
+  description = "The token for the Discord bot used by the auto-clean bot"
+  type        = string
+  sensitive   = true
+}
+
+variable "discord_alert_webhook" {
+  description = "The webhook URL for sending alerts to Discord"
+  type        = string
+  sensitive   = true
+}

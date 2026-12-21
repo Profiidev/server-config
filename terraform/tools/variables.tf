@@ -33,3 +33,9 @@ variable "cloudflare_ca_cert_var" {
   description = "The Vault variable name for the Cloudflare CA certificate"
   type        = string
 }
+
+variable "github_webhook" {
+  description = "The secret value for the GitHub webhook"
+  type        = string
+  sensitive   = true
+}

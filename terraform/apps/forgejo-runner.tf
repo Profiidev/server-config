@@ -256,3 +256,18 @@ resource "kubernetes_stateful_set_v1" "forgejo_runner" {
 
   depends_on = [kubernetes_namespace_v1.forgejo]
 }
+
+resource "random_password" "runner_secret" {
+  length  = 16
+  special = false
+}
+
+module "forgejo_runner_secrets" {
+  source = "../modules/vault-push"
+
+  name = "forgejo-runner"
+  path = "tools/forgejo-runner"
+  values = {
+    CACHE_SECRET = random_password.runner_secret.result
+  }
+}

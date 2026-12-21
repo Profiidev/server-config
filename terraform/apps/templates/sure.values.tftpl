@@ -1,4 +1,6 @@
 rails:
+  extraEnv:
+    ${indent(4, yamlencode(config))}
   extraEnvFrom:
     - secretRef:
         name: sure

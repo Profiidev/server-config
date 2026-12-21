@@ -74,3 +74,14 @@ variable "pelican_system_ns" {
   type        = string
   default     = "pelican-system"
 }
+
+variable "smtp_password" {
+  description = "The password for the SMTP server"
+  type        = string
+  sensitive   = true
+}
+
+variable "smtp_username" {
+  description = "The username for the SMTP server"
+  type        = string
+}

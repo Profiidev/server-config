@@ -16,9 +16,23 @@ resource "helm_release" "sure" {
     cloudflare_cert_var = var.cloudflare_cert_var
     namespace           = var.sure_ns
     db_secret           = module.sure_db.secret_name
+    config = {
+      APP_DOMAIN                        = "sure.profidev.io"
+      AUTH_LOCAL_LOGIN_ENABLED          = "false"
+      AUTH_LOCAL_ADMIN_OVERRIDE_ENABLED = "false"
+      AUTH_JIT_MODE                     = "create_and_link"
+      OIDC_ISSUER                       = "https://profidev.io/api/oauth"
+      OIDC_REDIRECT_URI                 = "https://sure.profidev.io/auth/openid_connect/callback"
+      EMAIL_SENDER                      = var.smtp_username
+      SMTP_ADDRESS                      = "smtp.protonmail.ch"
+      SMTP_PORT                         = "587"
+      SMTP_USERNAME                     = var.smtp_username
+      SMTP_AUTHENTICATION               = "plain"
+      SMTP_ENABLE_STARTTLS_AUTO         = "true"
+    }
   })]
 
-  depends_on = [kubernetes_namespace_v1.sure, module.sure_oidc]
+  depends_on = [kubernetes_namespace_v1.sure, module.sure_oidc, module.sure_secrets]
 }
 
 resource "kubectl_manifest" "sure_secrets" {
@@ -112,4 +126,39 @@ module "sure_db" {
   }
 
   depends_on = [kubernetes_namespace_v1.sure]
+}
+
+resource "random_id" "sure_key_base" {
+  byte_length = 32
+}
+
+resource "random_id" "sure_encryption_primary_key" {
+  byte_length = 32
+}
+
+resource "random_id" "sure_encryption_deterministic_key" {
+  byte_length = 32
+}
+
+resource "random_id" "sure_encryption_key_derivation_salt" {
+  byte_length = 64
+}
+
+resource "random_id" "sure_redis_password" {
+  byte_length = 32
+}
+
+module "sure_secrets" {
+  source = "../modules/vault-push"
+
+  name = "sure"
+  path = "apps/sure"
+  values = {
+    SMTP_PASSWORD                                = var.smtp_password
+    SECRET_KEY_BASE                              = random_id.sure_key_base.hex
+    ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY         = random_id.sure_encryption_primary_key.hex
+    ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY   = random_id.sure_encryption_deterministic_key.hex
+    ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT = random_id.sure_encryption_key_derivation_salt.hex
+    redis-password                               = random_id.sure_redis_password.hex
+  }
 }
