@@ -1,9 +1,7 @@
 resource "terraform_data" "vault_login" {
-  count = var.enabled ? 1 : 0
-
   input = {
     vault_token = local.vault_token
-    secret_ns   = var.secrets_ns
+    secret_ns   = local.secrets_ns
   }
 
   provisioner "local-exec" {
@@ -16,12 +14,12 @@ resource "terraform_data" "vault_login" {
 }
 
 resource "terraform_data" "app_secret" {
-  count = var.enabled && var.create ? 1 : 0
+  count = var.create ? 1 : 0
 
   input = {
     secret_path = var.secret_path
     vault_token = local.vault_token
-    secret_ns   = var.secrets_ns
+    secret_ns   = local.secrets_ns
   }
 
   provisioner "local-exec" {
@@ -46,8 +44,6 @@ resource "terraform_data" "app_secret" {
 }
 
 resource "terraform_data" "app_secret_custom" {
-  count = var.enabled ? 1 : 0
-
   input = {
     exec           = local.vault_exec
     custom_secrets = var.additional_secrets
@@ -67,11 +63,11 @@ resource "terraform_data" "app_secret_custom" {
 }
 
 resource "terraform_data" "app_remove_dummy" {
-  count = var.enabled && var.create ? 1 : 0
+  count = var.create ? 1 : 0
 
   input = {
     secret_path = var.secret_path
-    secret_ns   = var.secrets_ns
+    secret_ns   = local.secrets_ns
   }
 
   provisioner "local-exec" {

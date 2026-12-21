@@ -1,12 +1,7 @@
 locals {
-  vault_exec  = "kubectl exec vault-0 -n ${var.secrets_ns} -- vault kv patch -mount=kv ${var.secret_path}"
+  secrets_ns  = "secrets"
+  vault_exec  = "kubectl exec vault-0 -n ${local.secrets_ns} -- vault kv patch -mount=kv ${var.secret_path}"
   vault_token = jsondecode(file("${path.module}/../../storage/certs/global_token.json")).token
-}
-
-variable "enabled" {
-  description = "Whether to create the app resources"
-  type        = bool
-  default     = true
 }
 
 variable "create" {
@@ -15,27 +10,15 @@ variable "create" {
   default     = true
 }
 
-variable "secrets_ns" {
-  description = "The namespace where secrets are stored"
-  type        = string
-  default     = "secrets"
-}
-
 variable "secret_path" {
   description = "The path in Vault where the app secrets will be stored"
   type        = string
 }
 
 variable "cookie_secret" {
-  description = "The secret key for signing cookies (if using the cookie module)"
+  description = "Whether to create a secret key for signing cookies"
   type        = bool
   default     = false
-}
-
-variable "cookie_secret_var" {
-  description = "The Vault variable name for the cookie secret (if using the cookie module)"
-  type        = string
-  default     = "secret"
 }
 
 variable "additional_secrets" {

@@ -13,7 +13,7 @@ locals {
 }
 
 module "longhorn" {
-  source = "../modules/app-oidc"
+  source = "../modules/app-secrets"
 
   secret_path   = "tools/longhorn-proxy"
   cookie_secret = true
@@ -22,7 +22,7 @@ module "longhorn" {
 }
 
 module "crowdsec" {
-  source = "../modules/app-oidc"
+  source = "../modules/app-secrets"
 
   secret_path   = "tools/crowdsec-proxy"
   cookie_secret = true
@@ -31,7 +31,7 @@ module "crowdsec" {
 }
 
 module "garage" {
-  source = "../modules/app-oidc"
+  source = "../modules/app-secrets"
 
   secret_path   = "tools/garage-proxy"
   cookie_secret = true
@@ -40,7 +40,7 @@ module "garage" {
 }
 
 module "alloy" {
-  source = "../modules/app-oidc"
+  source = "../modules/app-secrets"
 
   secret_path   = "apps/alloy-proxy"
   cookie_secret = true
@@ -49,7 +49,7 @@ module "alloy" {
 }
 
 module "treafik" {
-  source = "../modules/app-oidc"
+  source = "../modules/app-secrets"
 
   secret_path   = "tools/traefik-proxy"
   cookie_secret = true
@@ -58,7 +58,7 @@ module "treafik" {
 }
 
 module "radar" {
-  source = "../modules/app-oidc"
+  source = "../modules/app-secrets"
 
   secret_path   = "tools/radar"
   cookie_secret = true
@@ -86,7 +86,7 @@ data "local_file" "forgejo_ssh_key" {
 }
 
 module "forgejo" {
-  source = "../modules/app-oidc"
+  source = "../modules/app-secrets"
 
   secret_path = "tools/forgejo"
   create      = false
@@ -99,7 +99,7 @@ module "forgejo" {
 }
 
 module "argocd" {
-  source = "../modules/app-oidc"
+  source = "../modules/app-secrets"
 
   secret_path = "tools/argo"
 
@@ -111,7 +111,7 @@ module "argocd" {
 }
 
 module "hibernation" {
-  source = "../modules/app-oidc"
+  source = "../modules/app-secrets"
 
   secret_path = "db/hibernation"
   create      = false
@@ -144,7 +144,7 @@ resource "random_id" "sure_redis_password" {
 }
 
 module "sure" {
-  source = "../modules/app-oidc"
+  source = "../modules/app-secrets"
 
   secret_path = "apps/sure"
   create      = false
