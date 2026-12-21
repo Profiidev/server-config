@@ -32,10 +32,15 @@ spec:
           namespace: ${var.secrets_ns}
           name: ${var.vault_global_token}
           key: ${var.vault_global_token_prop}
+      caProvider:
+        type: Secret
+        namespace: ${var.secrets_ns}
+        name: ${var.vault_cert_var}
+        key: ca.crt
   conditions:
     - namespaceSelector:
         matchLabels: {}
   YAML
 
-  depends_on = [helm_release.external_secrets]
+  depends_on = [helm_release.external_secrets, terraform_data.vault_cert_ready]
 }

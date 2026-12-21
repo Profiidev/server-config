@@ -10,6 +10,6 @@ secrets:
     key: key
   ca_cert:
     name: ${cert_var}
-    key: ${cert_prop}.ca
+    key: ca.crt
 
 vault_url: https://vault.${secrets_ns}.svc:8200

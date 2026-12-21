@@ -12,23 +12,9 @@ locals {
   }
 }
 
-resource "null_resource" "forgejo_ssh" {
-  provisioner "local-exec" {
-    command = <<-EOT
-      set -euo pipefail
-
-      cd ${path.module}
-      mkdir -p ../storage/certs/forgejo
-      if [ ! -f ../storage/certs/forgejo/ssh_key ]; then
-        ssh-keygen -t ed25519 -f ../storage/certs/forgejo/ssh_key -N ""
-      fi
-    EOT
-  }
-}
-
-data "local_file" "forgejo_ssh_key" {
-  filename   = "${path.module}/../storage/certs/forgejo/ssh_key"
-  depends_on = [null_resource.forgejo_ssh]
+# SSH key Forgejo signs its own commits with (merges, web edits, wiki)
+resource "tls_private_key" "forgejo_signing" {
+  algorithm = "ED25519"
 }
 
 module "forgejo" {
@@ -38,7 +24,7 @@ module "forgejo" {
   create      = false
 
   additional_secrets = {
-    privateKey = data.local_file.forgejo_ssh_key.content
+    privateKey = tls_private_key.forgejo_signing.private_key_openssh
   }
 
   depends_on = [null_resource.wait_for_positron]

@@ -57,19 +57,7 @@ variable "vault_svc" {
 variable "vault_cert_var" {
   description = "The name of the Vault TLS secret"
   type        = string
-  default     = "vault-server-tls"
-}
-
-variable "vault_cert_prop" {
-  description = "The property name for the Vault TLS certificate"
-  type        = string
-  default     = "vault"
-}
-
-variable "vault_csr" {
-  description = "The name of the Vault CSR"
-  type        = string
-  default     = "vault-csr"
+  default     = "vault-tls"
 }
 
 variable "vault_global_token" {

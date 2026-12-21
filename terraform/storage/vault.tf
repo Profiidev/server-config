@@ -7,14 +7,13 @@ resource "helm_release" "vault" {
 
   values = [templatefile("${path.module}/templates/vault.values.tftpl", {
     cert_var               = var.vault_cert_var
-    cert_prop              = var.vault_cert_prop
     namespace              = var.secrets_ns
     cloudflare_ca_cert_var = var.cloudflare_ca_cert_var
     cloudflare_cert_var    = var.cloudflare_cert_var
   })]
 
   depends_on = [
-    kubernetes_secret_v1.vault_tls_secret,
+    terraform_data.vault_cert_ready,
   ]
 }
 
@@ -30,12 +29,11 @@ resource "helm_release" "vault_auto_unseal" {
     key_2_var  = "vault-unseal-key-2"
     key_3_var  = "vault-unseal-key-3"
     cert_var   = var.vault_cert_var
-    cert_prop  = var.vault_cert_prop
     secrets_ns = kubernetes_namespace_v1.secrets.metadata[0].name
   })]
 
   depends_on = [
-    kubernetes_secret_v1.vault_tls_secret,
+    terraform_data.vault_cert_ready,
     kubernetes_secret_v1.vault_unseal_key
   ]
 }

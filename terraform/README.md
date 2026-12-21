@@ -28,24 +28,6 @@ extra_app_filter = "<CrowdSec AppSec filter expression for requests of the extra
 7. sso: Configure Single Sign-On (SSO) services and authentication mechanisms.
 8. apps: Deploy application services.
 
-## Still scripted
-
-Parts that run scripts (`local-exec`, `external`) instead of using a CRD or provider, and what could replace them:
-
-| What                                                    | Where                                                                        | Now                                                  | Possible replacement                                     |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------- |
-| App secrets in Vault                                    | `modules/app-resources/secret.tf`, `modules/app-secrets/secret.tf`           | `vault kv put`/`patch`                               | `vault` provider or External Secrets `PushSecret`        |
-| Vault OIDC policy, group, alias, config and role        | `sso/vault.tf`                                                               | `vault write`                                        | `vault` provider                                         |
-| Vault `kv` engine                                       | `storage/vault.tf`                                                           | `vault secrets enable`                               | `vault` provider                                         |
-| Vault TLS key and CSR                                   | `storage/vault-tls.tf`                                                       | `openssl`                                            | cert-manager `Certificate` or the `tls` provider         |
-| Forgejo SSH key                                         | `sso/secrets.tf`                                                             | `ssh-keygen`                                         | `tls_private_key` (import the existing key)              |
-| Restarts after SSO changes                              | `sso/restart.tf`                                                             | `kubectl rollout restart`                            | Stakater Reloader                                        |
-| Pelican plugin, users, node and OIDC provider           | `apps/pelican.tf`                                                            | `php artisan`                                        | None known                                               |
-| Argo CD token for Radar                                 | `tools/radar.tf`                                                             | `argocd account generate-token`                      | `argocd` provider (needs its own admin login)            |
-| Bootstrap: Vault init, unseal and global token          | `storage/vault.tf`, `storage/vault-token.tf`                                 | `vault operator init`/`unseal`, `vault token create` | bank-vaults operator, or auto-unseal for the unseal step |
-| Bootstrap: cluster CA for the Vault TLS Secret          | `storage/vault-tls.tf`                                                       | `kubectl config view`                                | Keep, small local helper                                 |
-| Waits for Positron, its CRDs and clients, and databases | `sso/positron.tf`, `modules/positron-oidc/oidc.tf`, `modules/app-db/main.tf` | `kubectl get`/`wait`                                 | Keep, they only order the stages                         |
-
 ## Destory
 
 Confirm flags: 2. storage: Confirm longhorn deletion

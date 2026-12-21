@@ -12,7 +12,7 @@ server:
     enabled: true
 
   extraEnvironmentVars:
-    VAULT_CACERT: /vault/userconfig/${cert_var}/${cert_prop}.ca
+    VAULT_CACERT: /vault/userconfig/${cert_var}/ca.crt
 
   extraVolumes:
     - type: secret
@@ -56,9 +56,9 @@ server:
       listener "tcp" {
         address = "[::]:8200"
         cluster_address = "[::]:8201"
-        tls_cert_file = "/vault/userconfig/${cert_var}/${cert_prop}.crt"
-        tls_key_file  = "/vault/userconfig/${cert_var}/${cert_prop}.key"
-        tls_client_ca_file = "/vault/userconfig/${cert_var}/${cert_prop}.ca"
+        tls_cert_file = "/vault/userconfig/${cert_var}/tls.crt"
+        tls_key_file  = "/vault/userconfig/${cert_var}/tls.key"
+        tls_client_ca_file = "/vault/userconfig/${cert_var}/ca.crt"
       }
       storage "file" {
         path = "/vault/data"

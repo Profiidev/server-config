@@ -1,75 +1,74 @@
-data "external" "cluster_ca_cert" {
-  program = ["bash", "-c", <<EOT
-    kubectl config view --raw --minify --flatten \
-     -o jsonpath='{.clusters[].cluster.certificate-authority-data}' | base64 -d |\
-     jq -R -s '{ca: .}'
-  EOT
-  ]
-}
-
-locals {
-  csr_conf_content = templatefile("${path.module}/templates/csr.conf.tftpl", {
-    namespace = var.secrets_ns
-    svc       = var.vault_svc
+# Own CA for the Vault listener, issued by cert-manager (crd stage). Vault, the auto-unseal job and the
+# ClusterSecretStore trust ca.crt of the Secret.
+resource "kubectl_manifest" "vault_selfsigned_issuer" {
+  yaml_body = yamlencode({
+    apiVersion = "cert-manager.io/v1"
+    kind       = "Issuer"
+    metadata   = { name = "vault-selfsigned", namespace = kubernetes_namespace_v1.secrets.metadata[0].name }
+    spec       = { selfSigned = {} }
   })
 }
 
-resource "local_file" "vault_csr_conf" {
-  content  = local.csr_conf_content
-  filename = "${path.module}/certs/csr.conf"
+resource "kubectl_manifest" "vault_ca" {
+  yaml_body = yamlencode({
+    apiVersion = "cert-manager.io/v1"
+    kind       = "Certificate"
+    metadata   = { name = "vault-ca", namespace = kubernetes_namespace_v1.secrets.metadata[0].name }
+    spec = {
+      isCA       = true
+      commonName = "vault-ca"
+      secretName = "vault-ca"
+      duration   = "175200h" # 20 years
+      privateKey = { algorithm = "ECDSA", size = 256 }
+      issuerRef  = { kind = "Issuer", name = "vault-selfsigned" }
+    }
+  })
+
+  depends_on = [kubectl_manifest.vault_selfsigned_issuer]
 }
 
-resource "null_resource" "vault_generate_csr" {
-  depends_on = [local_file.vault_csr_conf]
+resource "kubectl_manifest" "vault_ca_issuer" {
+  yaml_body = yamlencode({
+    apiVersion = "cert-manager.io/v1"
+    kind       = "Issuer"
+    metadata   = { name = "vault-ca", namespace = kubernetes_namespace_v1.secrets.metadata[0].name }
+    spec       = { ca = { secretName = "vault-ca" } }
+  })
+
+  depends_on = [kubectl_manifest.vault_ca]
+}
+
+# shortcut: Vault only reads the certificate at start, so it lives 10 years and cert-manager renews it after
+# about 6.7; restart vault-0 once after that renewal, or add Reloader if the lifetime ever gets shorter
+resource "kubectl_manifest" "vault_cert" {
+  yaml_body = yamlencode({
+    apiVersion = "cert-manager.io/v1"
+    kind       = "Certificate"
+    metadata   = { name = var.vault_cert_var, namespace = kubernetes_namespace_v1.secrets.metadata[0].name }
+    spec = {
+      secretName  = var.vault_cert_var
+      commonName  = "${var.vault_svc}.${var.secrets_ns}.svc"
+      duration    = "87600h" # 10 years
+      privateKey  = { algorithm = "ECDSA", size = 256, rotationPolicy = "Always" }
+      usages      = ["server auth", "digital signature", "key encipherment"]
+      ipAddresses = ["127.0.0.1"]
+      dnsNames = [
+        var.vault_svc,
+        "${var.vault_svc}.${var.secrets_ns}",
+        "${var.vault_svc}.${var.secrets_ns}.svc",
+        "${var.vault_svc}.${var.secrets_ns}.svc.cluster.local",
+      ]
+      issuerRef = { kind = "Issuer", name = "vault-ca" }
+    }
+  })
+
+  depends_on = [kubectl_manifest.vault_ca_issuer]
+}
+
+resource "terraform_data" "vault_cert_ready" {
+  triggers_replace = kubectl_manifest.vault_cert.uid
 
   provisioner "local-exec" {
-    command = <<EOT
-      openssl genrsa -out ${path.module}/certs/vault.key 2048
-      openssl req -new -key ${path.module}/certs/vault.key \
-       -subj "/CN=system:node:${var.vault_svc}.${var.secrets_ns}.svc/O=system:nodes" \
-       -out ${path.module}/certs/vault.csr -config ${path.module}/certs/csr.conf
-    EOT
-  }
-}
-
-data "local_file" "vault_key" {
-  depends_on = [null_resource.vault_generate_csr]
-  filename   = "${path.module}/certs/vault.key"
-}
-
-
-data "local_file" "vault_csr" {
-  depends_on = [null_resource.vault_generate_csr]
-  filename   = "${path.module}/certs/vault.csr"
-}
-
-resource "kubernetes_certificate_signing_request_v1" "vault_csr" {
-  auto_approve = true
-
-  metadata {
-    name = var.vault_csr
-  }
-
-  spec {
-    request     = data.local_file.vault_csr.content
-    signer_name = "kubernetes.io/kubelet-serving"
-    usages = [
-      "digital signature",
-      "key encipherment",
-      "server auth"
-    ]
-  }
-}
-
-resource "kubernetes_secret_v1" "vault_tls_secret" {
-  metadata {
-    name      = var.vault_cert_var
-    namespace = var.secrets_ns
-  }
-  type = "generic"
-  binary_data = {
-    "${var.vault_cert_prop}.crt" = base64encode(kubernetes_certificate_signing_request_v1.vault_csr.certificate)
-    "${var.vault_cert_prop}.key" = data.local_file.vault_key.content_base64
-    "${var.vault_cert_prop}.ca"  = base64encode(data.external.cluster_ca_cert.result["ca"])
+    command = "kubectl wait -n ${var.secrets_ns} --for=condition=Ready --timeout=2m certificates.cert-manager.io/${var.vault_cert_var}"
   }
 }
