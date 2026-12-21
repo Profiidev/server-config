@@ -81,6 +81,7 @@ resource "helm_release" "crowdsec" {
       traefik_bouncer_key     = random_password.bouncer_key.result
       appsec_challenge_secret = random_id.appsec_challenge_secret.hex
       extra_app_filter        = var.extra_app_filter
+      db_secret               = module.crowdsec_db.secret_name
     })
   ]
 
@@ -88,7 +89,6 @@ resource "helm_release" "crowdsec" {
     kubernetes_namespace_v1.crowdsec,
     kubectl_manifest.crowdsec_agent_sa,
     kubectl_manifest.crowdsec_agent_self_label_binding,
-    kubectl_manifest.crowdsec_db_secrets,
   ]
 }
 
@@ -121,25 +121,18 @@ YAML
   depends_on = [helm_release.crowdsec]
 }
 
-# LAPI database, created by the db stage (module "crowdsec" in db/secrets.tf)
-resource "kubectl_manifest" "crowdsec_db_secrets" {
-  yaml_body = <<YAML
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: crowdsec-db
-  namespace: ${var.crowdsec_ns}
-spec:
-  refreshInterval: 5m
-  secretStoreRef:
-    name: ${var.cluster_secret_store}
-    kind: ClusterSecretStore
-  target:
-    name: crowdsec-db
-  dataFrom:
-  - extract:
-      key: db/crowdsec
-  YAML
+module "crowdsec_db" {
+  source = "../modules/app-db"
+
+  namespace = var.crowdsec_ns
+
+  # CrowdSec takes split connection fields, not a URL
+  secret_template = {
+    DB_HOST     = "{{ .Hostname }}"
+    DB_NAME     = "{{ .Database }}"
+    DB_USER     = "{{ .Username }}"
+    DB_PASSWORD = "{{ .Password }}"
+  }
 
   depends_on = [kubernetes_namespace_v1.crowdsec]
 }

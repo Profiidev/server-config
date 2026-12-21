@@ -79,6 +79,7 @@ resource "helm_release" "pelican_panel" {
     cloudflare_cert_var = var.cloudflare_cert_var
     storage_class       = var.storage_class
     namespace           = var.pelican_ns
+    db_secret           = module.pelican_db.secret_name
   })]
 
   depends_on = [kubectl_manifest.pelican_secrets, module.pelican_egress]
@@ -211,6 +212,22 @@ module "pelican_oidc" {
 
   client_id_key     = "OIDC_CLIENT_ID"
   client_secret_key = "OIDC_CLIENT_SECRET"
+
+  depends_on = [kubernetes_namespace_v1.pelican]
+}
+
+module "pelican_db" {
+  source = "../modules/app-db"
+
+  namespace = var.pelican_ns
+
+  secret_template = {
+    DB_HOST     = "{{ .Hostname }}"
+    DB_PORT     = "{{ .Port }}"
+    DB_DATABASE = "{{ .Database }}"
+    DB_USERNAME = "{{ .Username }}"
+    DB_PASSWORD = "{{ .Password }}"
+  }
 
   depends_on = [kubernetes_namespace_v1.pelican]
 }

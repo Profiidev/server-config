@@ -15,6 +15,7 @@ resource "helm_release" "sure" {
     ingress_class       = var.ingress_class
     cloudflare_cert_var = var.cloudflare_cert_var
     namespace           = var.sure_ns
+    db_secret           = module.sure_db.secret_name
   })]
 
   depends_on = [kubernetes_namespace_v1.sure, module.sure_oidc]
@@ -97,6 +98,18 @@ module "sure_oidc" {
 
   client_id_key     = "OIDC_CLIENT_ID"
   client_secret_key = "OIDC_CLIENT_SECRET"
+
+  depends_on = [kubernetes_namespace_v1.sure]
+}
+
+module "sure_db" {
+  source = "../modules/app-db"
+
+  namespace = var.sure_ns
+
+  secret_template = {
+    DATABASE_URL = "postgresql://{{ .Username }}:{{ .Password }}@{{ .Hostname }}:{{ .Port }}/{{ .Database }}?sslmode=disable"
+  }
 
   depends_on = [kubernetes_namespace_v1.sure]
 }

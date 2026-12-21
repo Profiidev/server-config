@@ -5,7 +5,7 @@ panel:
 
 database:
   connection: pgsql
-  existingSecret: pelican
+  existingSecret: ${db_secret}
   existingSecretPasswordKey: DB_PASSWORD
   existingSecretUsernameKey: DB_USERNAME
   existingSecretDatabaseKey: DB_DATABASE

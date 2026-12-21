@@ -27,6 +27,8 @@ spec:
         extraEnvFrom:
           - secretRef:
               name: ${module.positron_s3.secret_name}
+          - secretRef:
+              name: ${module.positron_db.secret_name}
         k8s:
           enabled: true
         metrics:
@@ -147,6 +149,14 @@ module "positron_s3" {
   name      = "positron-s3"
   namespace = var.positron_ns
   buckets   = ["positron"]
+
+  depends_on = [kubernetes_namespace_v1.positron]
+}
+
+module "positron_db" {
+  source = "../modules/app-db"
+
+  namespace = var.positron_ns
 
   depends_on = [kubernetes_namespace_v1.positron]
 }

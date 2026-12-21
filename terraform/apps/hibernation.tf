@@ -29,6 +29,8 @@ spec:
               name: ${module.hibernation_oidc.secret_name}
           - secretRef:
               name: ${module.hibernation_s3.secret_name}
+          - secretRef:
+              name: ${module.hibernation_db.secret_name}
         metrics:
           enabled: true
           serviceMonitor:
@@ -145,6 +147,14 @@ module "hibernation_s3" {
   name      = "hibernation-s3"
   namespace = var.hibernation_ns
   buckets   = ["hibernation"]
+
+  depends_on = [kubernetes_namespace_v1.hibernation]
+}
+
+module "hibernation_db" {
+  source = "../modules/app-db"
+
+  namespace = var.hibernation_ns
 
   depends_on = [kubernetes_namespace_v1.hibernation]
 }

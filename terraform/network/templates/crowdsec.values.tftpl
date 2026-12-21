@@ -192,22 +192,22 @@ lapi:
     - name: DB_HOST
       valueFrom:
         secretKeyRef:
-          name: crowdsec-db
+          name: ${db_secret}
           key: DB_HOST
     - name: DB_NAME
       valueFrom:
         secretKeyRef:
-          name: crowdsec-db
+          name: ${db_secret}
           key: DB_NAME
     - name: DB_USER
       valueFrom:
         secretKeyRef:
-          name: crowdsec-db
+          name: ${db_secret}
           key: DB_USER
     - name: DB_PASSWORD
       valueFrom:
         secretKeyRef:
-          name: crowdsec-db
+          name: ${db_secret}
           key: DB_PASSWORD
     - name: BOUNCER_KEY_traefik
       value: ${traefik_bouncer_key}

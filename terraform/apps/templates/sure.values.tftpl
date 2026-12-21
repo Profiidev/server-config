@@ -9,7 +9,7 @@ rails:
     - name: DATABASE_URL
       valueFrom:
         secretKeyRef:
-          name: sure
+          name: ${db_secret}
           key: DATABASE_URL
     #- name: DATABASE_PASSWORD
     #  value: "none" # will not actually be used

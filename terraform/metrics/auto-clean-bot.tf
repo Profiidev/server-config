@@ -18,6 +18,10 @@ spec:
       valuesObject:
         secret:
           storeName: ${var.cluster_secret_store}
+        bot:
+          extraEnvFrom:
+            - secretRef:
+                name: ${module.auto_clean_bot_db.secret_name}
 
   destination:
     server: https://kubernetes.default.svc
@@ -33,4 +37,11 @@ spec:
       - PruneLast=true
       - PrunePropagationPolicy=foreground
   YAML
+}
+
+module "auto_clean_bot_db" {
+  source = "../modules/app-db"
+
+  name      = "auto-clean-bot"
+  namespace = var.metrics_ns
 }

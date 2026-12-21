@@ -31,17 +31,22 @@ deployment:
     - name: FORGEJO__database__HOST
       valueFrom:
         secretKeyRef:
-          name: forgejo-secrets
+          name: ${db_secret}
           key: FORGEJO__database__HOST
+    - name: FORGEJO__database__NAME
+      valueFrom:
+        secretKeyRef:
+          name: ${db_secret}
+          key: FORGEJO__database__NAME
     - name: FORGEJO__database__USER
       valueFrom:
         secretKeyRef:
-          name: forgejo-secrets
+          name: ${db_secret}
           key: FORGEJO__database__USER
     - name: FORGEJO__database__PASSWD
       valueFrom:
         secretKeyRef:
-          name: forgejo-secrets
+          name: ${db_secret}
           key: FORGEJO__database__PASSWD
     - name: FORGEJO__storage__MINIO_ACCESS_KEY_ID
       valueFrom:
@@ -145,4 +150,3 @@ gitea:
 
     database:
       DB_TYPE: postgres
-      NAME: forgejo

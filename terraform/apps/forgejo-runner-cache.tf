@@ -21,6 +21,8 @@ spec:
         extraEnvFrom:
           - secretRef:
               name: ${module.forgejo_runner_s3.secret_name}
+          - secretRef:
+              name: ${module.forgejo_runner_db.secret_name}
   destination:
     server: https://kubernetes.default.svc
     namespace: ${var.forgejo_ns}
@@ -45,6 +47,15 @@ module "forgejo_runner_s3" {
   name      = "forgejo-runner-s3"
   namespace = var.forgejo_ns
   buckets   = ["forgejo-runner"]
+
+  depends_on = [kubernetes_namespace_v1.forgejo]
+}
+
+module "forgejo_runner_db" {
+  source = "../modules/app-db"
+
+  name      = "runner"
+  namespace = var.forgejo_ns
 
   depends_on = [kubernetes_namespace_v1.forgejo]
 }

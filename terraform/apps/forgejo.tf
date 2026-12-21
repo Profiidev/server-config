@@ -14,6 +14,7 @@ resource "helm_release" "forgejo" {
   values = [templatefile("${path.module}/templates/forgejo.values.tftpl", {
     cluster_issuer = var.cert_issuer_prod
     ingress_class  = var.ingress_class
+    db_secret      = module.forgejo_db.secret_name
   })]
 
   depends_on = [kubernetes_namespace_v1.forgejo, module.forgejo_oidc, module.forgejo_s3]
@@ -111,6 +112,21 @@ module "forgejo_s3" {
     accessKeyIdKey     = "FORGEJO__storage__MINIO_ACCESS_KEY_ID"
     secretAccessKeyKey = "FORGEJO__storage__MINIO_SECRET_ACCESS_KEY"
     hostKey            = "FORGEJO__storage__MINIO_ENDPOINT"
+  }
+
+  depends_on = [kubernetes_namespace_v1.forgejo]
+}
+
+module "forgejo_db" {
+  source = "../modules/app-db"
+
+  namespace = var.forgejo_ns
+
+  secret_template = {
+    FORGEJO__database__HOST   = "{{ .Hostname }}:{{ .Port }}"
+    FORGEJO__database__NAME   = "{{ .Database }}"
+    FORGEJO__database__USER   = "{{ .Username }}"
+    FORGEJO__database__PASSWD = "{{ .Password }}"
   }
 
   depends_on = [kubernetes_namespace_v1.forgejo]
