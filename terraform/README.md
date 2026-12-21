@@ -17,7 +17,7 @@ node3 = "<node3 IP or hostname>"
 
 ## Initial deployment order
 
-1. crd: Install Custom Resource Definitions (CRDs) and monitoring tools.
+1. crd: Install Custom Resource Definitions (CRDs), cert-manager and monitoring tools.
 2. storage: Set up storage solutions required for the cluster. (add cloudflare cert to vault)
 3. db: Deploy database services. (create buckets, dbs and access keys after this)
 4. network: Configure networking components and services. (CrowdSec LAPI uses the db stage's Postgres)

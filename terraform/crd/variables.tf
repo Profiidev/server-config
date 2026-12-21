@@ -8,3 +8,9 @@ variable "gateway_api_version" {
   type        = string
   default     = "v1.4.0"
 }
+
+variable "cert_ns" {
+  description = "Certificate Manager Namespace"
+  type        = string
+  default     = "cert-manager"
+}

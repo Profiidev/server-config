@@ -1,21 +1,3 @@
-resource "kubernetes_namespace_v1" "cert" {
-  metadata {
-    name = var.cert_ns
-  }
-}
-
-resource "helm_release" "cert_manager" {
-  name       = "cert-manager"
-  repository = "https://charts.jetstack.io"
-  chart      = "cert-manager"
-  version    = "v1.21.3"
-  namespace  = var.cert_ns
-
-  values = [templatefile("${path.module}/templates/cert-manager.values.tftpl", {})]
-
-  depends_on = [kubernetes_namespace_v1.cert]
-}
-
 resource "kubectl_manifest" "cert_manager_secrets" {
   yaml_body = <<YAML
 apiVersion: external-secrets.io/v1
@@ -34,8 +16,6 @@ spec:
   - extract:
       key: certs/cert-manager
   YAML
-
-  depends_on = [kubernetes_namespace_v1.cert]
 }
 
 resource "kubectl_manifest" "cert_issuer" {
@@ -61,8 +41,6 @@ spec:
               name: cert-manager
               key: cloudflare
   YAML
-
-  depends_on = [helm_release.cert_manager]
 }
 
 resource "kubectl_manifest" "cert_manager_k8s_api_egress" {
@@ -94,8 +72,6 @@ spec:
             - port: "53"
               protocol: TCP
   YAML
-
-  depends_on = [kubernetes_namespace_v1.cert]
 }
 
 resource "kubernetes_network_policy_v1" "cert_ns" {
@@ -115,8 +91,6 @@ resource "kubernetes_network_policy_v1" "cert_ns" {
     }
     policy_types = ["Ingress"]
   }
-
-  depends_on = [kubernetes_namespace_v1.cert]
 }
 
 resource "kubectl_manifest" "acme_allow" {
