@@ -13,35 +13,44 @@ github_webhook = "<GitHub webhook secret for Argo CD>"
 node1 = "<node1 IP or hostname>"
 node2 = "<node2 IP or hostname>"
 node3 = "<node3 IP or hostname>"
+extra_app_domain = "<Domain of the extra app>"
+extra_app_filter = "<CrowdSec AppSec filter expression for requests of the extra app that skip the bot challenge>"
 ```
 
 ## Initial deployment order
 
 1. crd: Install Custom Resource Definitions (CRDs), cert-manager and monitoring tools.
 2. storage: Set up storage solutions required for the cluster. (add cloudflare cert to vault)
-3. db: Deploy database services. (create buckets, dbs and access keys after this)
+3. db: Deploy database services. (buckets, access keys and databases are created by operators)
 4. network: Configure networking components and services. (CrowdSec LAPI uses the db stage's Postgres)
 5. tools: Install auxiliary tools and services.
 6. metrics: Set up monitoring and metrics collection services.
 7. sso: Configure Single Sign-On (SSO) services and authentication mechanisms.
 8. apps: Deploy application services.
 
-## OAuth clients
+## Still scripted
 
-Positron runs a controller for the `positron.profidev.io` custom resources. `modules/positron-oidc` creates the groups,
-the OAuth client and its access. The client ID and secret are in the Secret `positron-<app>` in the namespace of the app,
-not in Vault. Keys listed in `generate`, such as the cookie secrets of the Traefik middlewares, get a random value in the
-same Secret. Apps from the stages before sso are in `sso/oidc.tf`, the others are next to the app in the apps stage.
+Parts that run scripts (`local-exec`, `external`) instead of using a CRD or provider, and what could replace them:
 
-To rotate a client secret delete the Secret. Positron creates a new one within 5 minutes, then restart the app. Vault and
-the Pelican Panel store a copy, update it with `terraform apply -replace=terraform_data.vault_oidc_credentials` (sso) or
-`-replace=terraform_data.pelican_oidc` (apps).
+| What                                                    | Where                                                                        | Now                                                  | Possible replacement                                     |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------- |
+| App secrets in Vault                                    | `modules/app-resources/secret.tf`, `modules/app-secrets/secret.tf`           | `vault kv put`/`patch`                               | `vault` provider or External Secrets `PushSecret`        |
+| Vault OIDC policy, group, alias, config and role        | `sso/vault.tf`                                                               | `vault write`                                        | `vault` provider                                         |
+| Vault `kv` engine                                       | `storage/vault.tf`                                                           | `vault secrets enable`                               | `vault` provider                                         |
+| Vault TLS key and CSR                                   | `storage/vault-tls.tf`                                                       | `openssl`                                            | cert-manager `Certificate` or the `tls` provider         |
+| Forgejo SSH key                                         | `sso/secrets.tf`                                                             | `ssh-keygen`                                         | `tls_private_key` (import the existing key)              |
+| Restarts after SSO changes                              | `sso/restart.tf`                                                             | `kubectl rollout restart`                            | Stakater Reloader                                        |
+| Pelican plugin, users, node and OIDC provider           | `apps/pelican.tf`                                                            | `php artisan`                                        | None known                                               |
+| Argo CD token for Radar                                 | `tools/radar.tf`                                                             | `argocd account generate-token`                      | `argocd` provider (needs its own admin login)            |
+| Bootstrap: Vault init, unseal and global token          | `storage/vault.tf`, `storage/vault-token.tf`                                 | `vault operator init`/`unseal`, `vault token create` | bank-vaults operator, or auto-unseal for the unseal step |
+| Bootstrap: cluster CA for the Vault TLS Secret          | `storage/vault-tls.tf`                                                       | `kubectl config view`                                | Keep, small local helper                                 |
+| Waits for Positron, its CRDs and clients, and databases | `sso/positron.tf`, `modules/positron-oidc/oidc.tf`, `modules/app-db/main.tf` | `kubectl get`/`wait`                                 | Keep, they only order the stages                         |
 
 ## Destory
 
-Confirm flags: 2. storage: Confirm longhorn deletion 5. tools: Remove finalizer from cdi resource
+Confirm flags: 2. storage: Confirm longhorn deletion
 
-Remove resource modules (app-secrets, app-resources):
+### Remove resource modules (app-secrets, app-resources):
 
 1. Set `enabled = false` in the respective module blocks in terraform
 2. Run `terraform apply` to update the infrastructure and remove the resources associated with these modules
@@ -54,6 +63,10 @@ Remove resource modules (app-secrets, app-resources):
 docker/ghcr:
 
 - profidev: <GHCR_PAT>
+
+docker/inf-git:
+
+- profidev: <Password or token for the registry inf-docker.fh-rosenheim.de>
 
 certs/cert-manager:
 
@@ -103,7 +116,7 @@ apps/gitlab-webhook-th:
 - GITLAB_TOKEN: <GitLab personal access token with api scope>
 - WEBHOOK_SECRET: <Secret token set in the GitLab webhook>
 - ADMIN_TOKEN: <random string, required or the app crashes on start>
-- DISCORD_WEBHOOK_URL: <optional, Discord webhook for notifications>
+- TRIGGER_PHRASE: <Phrase in a GitLab comment that triggers the bot>
 
 ## Additional setup steps
 
