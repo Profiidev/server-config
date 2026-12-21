@@ -30,7 +30,8 @@ node3 = "<node3 IP or hostname>"
 
 Positron runs a controller for the `positron.profidev.io` custom resources. `modules/positron-oidc` creates the groups,
 the OAuth client and its access. The client ID and secret are in the Secret `positron-<app>` in the namespace of the app,
-not in Vault. Apps from the stages before sso are in `sso/oidc.tf`, the others are next to the app in the apps stage.
+not in Vault. Keys listed in `generate`, such as the cookie secrets of the Traefik middlewares, get a random value in the
+same Secret. Apps from the stages before sso are in `sso/oidc.tf`, the others are next to the app in the apps stage.
 
 To rotate a client secret delete the Secret. Positron creates a new one within 5 minutes, then restart the app. Vault and
 the Pelican Panel store a copy, update it with `terraform apply -replace=terraform_data.vault_oidc_credentials` (sso) or

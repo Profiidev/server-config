@@ -171,28 +171,6 @@ resource "helm_release" "crowdsec_web_ui" {
   depends_on = [kubernetes_namespace_v1.crowdsec]
 }
 
-resource "kubectl_manifest" "crowdsec_proxy_secrets" {
-  yaml_body = <<YAML
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: crowdsec-proxy
-  namespace: ${var.crowdsec_ns}
-spec:
-  refreshInterval: 5m
-  secretStoreRef:
-    name: ${var.cluster_secret_store}
-    kind: ClusterSecretStore
-  target:
-    name: crowdsec-proxy
-  dataFrom:
-  - extract:
-      key: tools/crowdsec-proxy
-  YAML
-
-  depends_on = [kubernetes_namespace_v1.crowdsec]
-}
-
 resource "kubectl_manifest" "crowdsec_oidc_middleware" {
   yaml_body = <<YAML
 apiVersion: traefik.io/v1alpha1
@@ -203,7 +181,7 @@ metadata:
 spec:
   plugin:
     traefik-oidc-auth:
-      Secret: "urn:k8s:secret:crowdsec-proxy:secret"
+      Secret: "urn:k8s:secret:positron-crowdsec:cookie-secret"
       Provider:
         ClientId: "urn:k8s:secret:positron-crowdsec:client-id"
         ClientSecret: "urn:k8s:secret:positron-crowdsec:client-secret"

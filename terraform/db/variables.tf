@@ -1,13 +1,3 @@
-variable "cert_issuer_prod" {
-  description = "The certificate issuer for production"
-  type        = string
-}
-
-variable "cluster_secret_store" {
-  description = "The name of the ClusterSecretStore to use for external secrets"
-  type        = string
-}
-
 variable "garage_ns" {
   description = "The namespace where MinIO will be deployed"
   type        = string
@@ -38,11 +28,6 @@ variable "pg_ns" {
   description = "The namespace where PostgreSQL will be deployed"
   type        = string
   default     = "postgres"
-}
-
-variable "secrets_ns" {
-  description = "The namespace where secrets will be stored"
-  type        = string
 }
 
 variable "smtp_password" {

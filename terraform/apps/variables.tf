@@ -23,11 +23,6 @@ variable "ingress_class" {
   type        = string
 }
 
-variable "ghcr_profidev" {
-  description = "The GitHub Container Registry for ProfiDev images"
-  type        = string
-}
-
 variable "cert_issuer_prod" {
   description = "The cert-manager issuer to use for production certificates"
   type        = string
@@ -44,18 +39,6 @@ variable "hibernation_ns" {
   default     = "hibernation"
 }
 
-variable "ichwilldich_sep_ns" {
-  description = "The namespace where ichwilldich sep resources will be deployed"
-  type        = string
-  default     = "ichwilldich-sep"
-}
-
-variable "ichtrackdich_ns" {
-  description = "The namespace where ichtrackdich resources will be deployed"
-  type        = string
-  default     = "ichtrackdich"
-}
-
 variable "forgejo_ns" {
   description = "The namespace for Forgejo resources"
   type        = string
@@ -66,12 +49,6 @@ variable "gluon_ns" {
   description = "The namespace where the gluon token broker will be deployed"
   type        = string
   default     = "gluon"
-}
-
-variable "kubevirt_ns" {
-  description = "The namespace where KubeVirt is deployed"
-  type        = string
-  default     = "kubevirt"
 }
 
 variable "sure_ns" {

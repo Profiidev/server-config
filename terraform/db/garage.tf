@@ -31,28 +31,6 @@ resource "helm_release" "garage_webui" {
   depends_on = [kubectl_manifest.garage_cluster]
 }
 
-resource "kubectl_manifest" "garage_proxy_secrets" {
-  yaml_body = <<YAML
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: garage-proxy
-  namespace: ${var.garage_ns}
-spec:
-  refreshInterval: 5m
-  secretStoreRef:
-    name: ${var.cluster_secret_store}
-    kind: ClusterSecretStore
-  target:
-    name: garage-proxy
-  dataFrom:
-  - extract:
-      key: tools/garage-proxy
-  YAML
-
-  depends_on = [kubernetes_namespace_v1.garage]
-}
-
 resource "kubectl_manifest" "garage_oidc_middleware" {
   yaml_body = <<YAML
 apiVersion: traefik.io/v1alpha1
@@ -63,7 +41,7 @@ metadata:
 spec:
   plugin:
     traefik-oidc-auth:
-      Secret: "urn:k8s:secret:garage-proxy:secret"
+      Secret: "urn:k8s:secret:positron-garage:cookie-secret"
       Provider:
         ClientId: "urn:k8s:secret:positron-garage:client-id"
         ClientSecret: "urn:k8s:secret:positron-garage:client-secret"

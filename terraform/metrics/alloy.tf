@@ -12,26 +12,6 @@ resource "helm_release" "alloy" {
   depends_on = [kubectl_manifest.alloy_sa_token]
 }
 
-resource "kubectl_manifest" "alloy_proxy_secrets" {
-  yaml_body = <<YAML
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: alloy-proxy
-  namespace: ${var.metrics_ns}
-spec:
-  refreshInterval: 5m
-  secretStoreRef:
-    name: ${var.cluster_secret_store}
-    kind: ClusterSecretStore
-  target:
-    name: alloy-proxy
-  dataFrom:
-  - extract:
-      key: apps/alloy-proxy
-  YAML
-}
-
 resource "kubectl_manifest" "alloy_oidc_middleware" {
   yaml_body = <<YAML
 apiVersion: traefik.io/v1alpha1
@@ -42,7 +22,7 @@ metadata:
 spec:
   plugin:
     traefik-oidc-auth:
-      Secret: "urn:k8s:secret:alloy-proxy:secret"
+      Secret: "urn:k8s:secret:positron-alloy:cookie-secret"
       Provider:
         ClientId: "urn:k8s:secret:positron-alloy:client-id"
         ClientSecret: "urn:k8s:secret:positron-alloy:client-secret"

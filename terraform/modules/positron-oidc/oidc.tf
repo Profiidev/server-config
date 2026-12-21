@@ -31,6 +31,7 @@ resource "kubectl_manifest" "client" {
         clientIdKey     = var.client_id_key
         clientSecretKey = var.client_secret_key
         labels          = var.secret_labels
+        generate        = var.generate
       }
     }
   })

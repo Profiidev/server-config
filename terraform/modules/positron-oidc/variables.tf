@@ -53,3 +53,9 @@ variable "secret_labels" {
   type        = map(string)
   default     = {}
 }
+
+variable "generate" {
+  description = "Additional keys of the Secret that Positron fills with a random value"
+  type        = list(string)
+  default     = []
+}

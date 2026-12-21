@@ -3,12 +3,6 @@ variable "argo_ns" {
   type        = string
 }
 
-variable "kubevirt_ns" {
-  description = "The namespace where KubeVirt is deployed"
-  type        = string
-  default     = "kubevirt"
-}
-
 variable "ingress_class" {
   description = "The ingress class to be used"
   type        = string
@@ -28,12 +22,6 @@ variable "radar_ns" {
   description = "The namespace for Radar resources"
   type        = string
   default     = "radar"
-}
-
-variable "caretta_ns" {
-  description = "The namespace for Caretta resources"
-  type        = string
-  default     = "caretta"
 }
 
 variable "cloudflare_cert_var" {

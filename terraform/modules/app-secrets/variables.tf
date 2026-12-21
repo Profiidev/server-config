@@ -15,12 +15,6 @@ variable "secret_path" {
   type        = string
 }
 
-variable "cookie_secret" {
-  description = "Whether to create a secret key for signing cookies"
-  type        = bool
-  default     = false
-}
-
 variable "additional_secrets" {
   description = "Additional secrets to store in Vault, as a map of variable name to value"
   type        = map(string)

@@ -12,60 +12,6 @@ locals {
   }
 }
 
-module "longhorn" {
-  source = "../modules/app-secrets"
-
-  secret_path   = "tools/longhorn-proxy"
-  cookie_secret = true
-
-  depends_on = [null_resource.wait_for_positron]
-}
-
-module "crowdsec" {
-  source = "../modules/app-secrets"
-
-  secret_path   = "tools/crowdsec-proxy"
-  cookie_secret = true
-
-  depends_on = [null_resource.wait_for_positron]
-}
-
-module "garage" {
-  source = "../modules/app-secrets"
-
-  secret_path   = "tools/garage-proxy"
-  cookie_secret = true
-
-  depends_on = [null_resource.wait_for_positron]
-}
-
-module "alloy" {
-  source = "../modules/app-secrets"
-
-  secret_path   = "apps/alloy-proxy"
-  cookie_secret = true
-
-  depends_on = [null_resource.wait_for_positron]
-}
-
-module "treafik" {
-  source = "../modules/app-secrets"
-
-  secret_path   = "tools/traefik-proxy"
-  cookie_secret = true
-
-  depends_on = [null_resource.wait_for_positron]
-}
-
-module "radar" {
-  source = "../modules/app-secrets"
-
-  secret_path   = "tools/radar"
-  cookie_secret = true
-
-  depends_on = [null_resource.wait_for_positron]
-}
-
 resource "null_resource" "forgejo_ssh" {
   provisioner "local-exec" {
     command = <<-EOT

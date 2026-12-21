@@ -21,28 +21,6 @@ resource "helm_release" "radar" {
   depends_on = [kubernetes_namespace_v1.radar, terraform_data.radar_argocd_token]
 }
 
-resource "kubectl_manifest" "radar_secrets" {
-  yaml_body = <<YAML
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: radar
-  namespace: ${var.radar_ns}
-spec:
-  refreshInterval: 5m
-  secretStoreRef:
-    name: ${var.cluster_secret_store}
-    kind: ClusterSecretStore
-  target:
-    name: radar
-  dataFrom:
-  - extract:
-      key: tools/radar
-  YAML
-
-  depends_on = [kubernetes_namespace_v1.radar]
-}
-
 resource "kubectl_manifest" "radar_oidc_middleware" {
   yaml_body = <<YAML
 apiVersion: traefik.io/v1alpha1
@@ -53,7 +31,7 @@ metadata:
 spec:
   plugin:
     traefik-oidc-auth:
-      Secret: "urn:k8s:secret:radar:secret"
+      Secret: "urn:k8s:secret:positron-radar:cookie-secret"
       Provider:
         ClientId: "urn:k8s:secret:positron-radar:client-id"
         ClientSecret: "urn:k8s:secret:positron-radar:client-secret"

@@ -1,24 +1,4 @@
 
-resource "kubectl_manifest" "longhorn_proxy_secrets" {
-  yaml_body = <<YAML
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: longhorn-proxy
-  namespace: ${var.storage_ns}
-spec:
-  refreshInterval: 5m
-  secretStoreRef:
-    name: ${var.cluster_secret_store}
-    kind: ClusterSecretStore
-  target:
-    name: longhorn-proxy
-  dataFrom:
-  - extract:
-      key: tools/longhorn-proxy
-  YAML
-}
-
 resource "kubectl_manifest" "longhorn_oidc_middleware" {
   yaml_body = <<YAML
 apiVersion: traefik.io/v1alpha1
@@ -29,7 +9,7 @@ metadata:
 spec:
   plugin:
     traefik-oidc-auth:
-      Secret: "urn:k8s:secret:longhorn-proxy:secret"
+      Secret: "urn:k8s:secret:positron-longhorn:cookie-secret"
       Provider:
         ClientId: "urn:k8s:secret:positron-longhorn:client-id"
         ClientSecret: "urn:k8s:secret:positron-longhorn:client-secret"

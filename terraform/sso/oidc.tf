@@ -8,6 +8,9 @@ module "longhorn_oidc" {
   client_name  = "Longhorn"
   redirect_uri = "https://longhorn.profidev.io/oidc/callback"
 
+  # The Traefik middleware encrypts its session cookie with this
+  generate = ["cookie-secret"]
+
   depends_on = [null_resource.wait_for_positron_crds]
 }
 
@@ -18,6 +21,8 @@ module "crowdsec_oidc" {
   name         = "crowdsec"
   client_name  = "Crowdsec"
   redirect_uri = "https://crowdsec.profidev.io/oidc/callback"
+
+  generate = ["cookie-secret"]
 
   depends_on = [null_resource.wait_for_positron_crds]
 }
@@ -30,6 +35,8 @@ module "garage_oidc" {
   client_name  = "Garage"
   redirect_uri = "https://garage.profidev.io/oidc/callback"
 
+  generate = ["cookie-secret"]
+
   depends_on = [null_resource.wait_for_positron_crds]
 }
 
@@ -40,6 +47,8 @@ module "alloy_oidc" {
   name         = "alloy"
   client_name  = "Alloy"
   redirect_uri = "https://alloy.profidev.io/oidc/callback"
+
+  generate = ["cookie-secret"]
 
   depends_on = [null_resource.wait_for_positron_crds]
 }
@@ -52,6 +61,8 @@ module "traefik_oidc" {
   client_name  = "Traefik"
   redirect_uri = "https://traefik.profidev.io/oidc/callback"
 
+  generate = ["cookie-secret"]
+
   depends_on = [null_resource.wait_for_positron_crds]
 }
 
@@ -62,6 +73,8 @@ module "radar_oidc" {
   name         = "radar"
   client_name  = "Radar"
   redirect_uri = "https://radar.profidev.io/oidc/callback"
+
+  generate = ["cookie-secret"]
 
   depends_on = [null_resource.wait_for_positron_crds]
 }
