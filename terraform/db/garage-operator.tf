@@ -8,7 +8,7 @@ locals {
   ])
 
   # namespaces whose GarageKeys may reference the cluster and buckets in var.garage_ns
-  garage_key_namespaces = ["longhorn", "metrics", "forgejo", "hibernation", "positron", "postgres"]
+  garage_key_namespaces = ["longhorn", "metrics", "forgejo", "hibernation", "positron", "postgres", "kuiper-apps"]
 }
 
 resource "helm_release" "garage_operator" {

@@ -39,6 +39,18 @@ variable "hibernation_ns" {
   default     = "hibernation"
 }
 
+variable "kuiper_ns" {
+  description = "The namespace of Kuiper itself"
+  type        = string
+  default     = "kuiper"
+}
+
+variable "kuiper_apps_ns" {
+  description = "The namespace of all apps Kuiper runs"
+  type        = string
+  default     = "kuiper-apps"
+}
+
 variable "forgejo_ns" {
   description = "The namespace for Forgejo resources"
   type        = string
