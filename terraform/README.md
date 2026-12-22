@@ -36,6 +36,8 @@ Confirm flags: 2. storage: Confirm longhorn deletion
 
 ### After Storage setup (step 2)
 
+Back up `storage/certs/keys.json` outside the repository.
+
 docker/ghcr:
 
 - profidev: <GHCR_PAT>
@@ -100,3 +102,8 @@ apps/gitlab-webhook-th:
 
 - Cloudflare
 - Tailscale
+
+### Webhooks
+
+- GitHub: add a webhook to each repository Argo CD watches, URL `https://argocd.profidev.io/api/webhook`, content type
+  `application/json`, secret = `github_webhook` from `secrets.tfvars`.
