@@ -2,6 +2,8 @@ locals {
   api_version = "positron.profidev.io/v1alpha1"
   # resource name => name in Positron
   groups = { for group in coalesce(var.groups, [var.client_name]) : lower(replace(group, " ", "-")) => group }
+  # The admin group if the client has one, else its only group
+  member_group = coalesce(one([for key, group in local.groups : key if endswith(group, " Admin")]), keys(local.groups)[0])
 }
 
 resource "kubectl_manifest" "group" {
@@ -48,6 +50,20 @@ resource "kubectl_manifest" "access" {
   })
 
   depends_on = [kubectl_manifest.group, kubectl_manifest.client]
+}
+
+# Positron retries until the user has registered, so access works right after bootstrap
+resource "kubectl_manifest" "membership" {
+  count = var.member == null ? 0 : 1
+
+  yaml_body = yamlencode({
+    apiVersion = local.api_version
+    kind       = "GroupMembership"
+    metadata   = { name = "${var.name}-${local.member_group}-member", namespace = var.namespace }
+    spec       = { group = local.groups[local.member_group], user = var.member }
+  })
+
+  depends_on = [kubectl_manifest.group]
 }
 
 # The Secret exists once the client is ready

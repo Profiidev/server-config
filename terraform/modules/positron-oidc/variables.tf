@@ -59,3 +59,9 @@ variable "generate" {
   type        = list(string)
   default     = []
 }
+
+variable "member" {
+  description = "Email of a user added to the admin group of the client, or its only group"
+  type        = string
+  default     = "mail@profidev.io"
+}
