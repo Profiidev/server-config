@@ -254,7 +254,7 @@ resource "kubernetes_stateful_set_v1" "forgejo_runner" {
     }
   }
 
-  depends_on = [kubernetes_namespace_v1.forgejo]
+  depends_on = [kubernetes_namespace_v1.forgejo, terraform_data.forgejo_runner_register, module.forgejo_runner_secrets]
 }
 
 resource "random_password" "runner_secret" {
@@ -262,12 +262,55 @@ resource "random_password" "runner_secret" {
   special = false
 }
 
+# Offline registration: the 40 hex char secret is the runner token, its first 16 chars identify the runner.
+resource "random_id" "runner_registration" {
+  for_each    = toset(["node1", "node2", "node3"])
+  byte_length = 20
+}
+
+locals {
+  # Forgejo's runner uuid is the ASCII hex encoding of the 16 char identifier, grouped 8-4-4-4-12
+  ascii_hex = { "0" = "30", "1" = "31", "2" = "32", "3" = "33", "4" = "34", "5" = "35", "6" = "36", "7" = "37", "8" = "38", "9" = "39", "a" = "61", "b" = "62", "c" = "63", "d" = "64", "e" = "65", "f" = "66" }
+  runner_registration = {
+    for node, id in random_id.runner_registration : node => {
+      token = id.hex
+      uuid = join("-", [for r in [[0, 8], [8, 4], [12, 4], [16, 4], [20, 12]] : substr(
+        join("", [for c in split("", substr(id.hex, 0, 16)) : local.ascii_hex[c]]), r[0], r[1]
+      )])
+    }
+  }
+}
+
+# Re-registering with the same secret is a no-op, so a new secret or a rebuilt Forgejo database only needs a replace
+resource "terraform_data" "forgejo_runner_register" {
+  for_each = local.runner_registration
+
+  triggers_replace = [sha256(each.value.token)]
+  input            = { ns = var.forgejo_ns, node = each.key, uuid = each.value.uuid }
+
+  provisioner "local-exec" {
+    command = <<-EOT
+      set -euo pipefail
+      kubectl rollout status -n ${self.input.ns} deploy/forgejo --timeout=10m
+      UUID=$(kubectl exec -n ${self.input.ns} deploy/forgejo -c forgejo -- \
+        forgejo forgejo-cli actions register --name ${self.input.node} --secret "$SECRET" | tail -n1)
+      [ "$UUID" = "${self.input.uuid}" ] || { echo "Forgejo returned uuid $UUID, expected ${self.input.uuid}" >&2; exit 1; }
+    EOT
+
+    environment = { SECRET = sensitive(each.value.token) }
+  }
+
+  depends_on = [helm_release.forgejo]
+}
+
 module "forgejo_runner_secrets" {
   source = "../modules/vault-push"
 
   name = "forgejo-runner"
   path = "tools/forgejo-runner"
-  values = {
-    CACHE_SECRET = random_password.runner_secret.result
-  }
+  values = merge(
+    { CACHE_SECRET = random_password.runner_secret.result },
+    { for node, r in local.runner_registration : "${node}-token" => r.token },
+    { for node, r in local.runner_registration : "${node}-uuid" => r.uuid },
+  )
 }

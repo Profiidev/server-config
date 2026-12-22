@@ -75,15 +75,6 @@ tools/tailscale:
 
 ### After apps setup (step 8)
 
-tools/forgejo-runner:
-
-- node1-token: <Forgejo runner token for node1>
-- node1-uuid: <Forgejo runner UUID for node1>
-- node2-token: <Forgejo runner token for node2>
-- node2-uuid: <Forgejo runner UUID for node2>
-- node3-token: <Forgejo runner token for node3>
-- node3-uuid: <Forgejo runner UUID for node3>
-
 tools/gluon:
 
 - main-key.pem: <PEM private key of the profidev-commit-bot GitHub App>
