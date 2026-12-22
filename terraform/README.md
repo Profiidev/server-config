@@ -15,12 +15,19 @@ node2 = "<node2 IP or hostname>"
 node3 = "<node3 IP or hostname>"
 extra_app_domain = "<Domain of the extra app>"
 extra_app_filter = "<CrowdSec AppSec filter expression for requests of the extra app that skip the bot challenge>"
+cloudflare_setup_token = "<Cloudflare API token with Zone > SSL and Certificates > Edit for profidev.io, buerger.sh and the extra app domain>"
+cloudflare_dns_token = "<Cloudflare API token with Zone > Zone > Read and Zone > DNS > Edit for the same zones> (token requires ip whitelist)"
 ```
+
+The storage stage issues the Origin CA certificates with `cloudflare_setup_token` and pushes them to `certs/cloudflare*`
+in Vault. The network stage pushes `cloudflare_dns_token` to `certs/cert-manager`. Both tokens are created by hand: a
+Cloudflare token allowed to create tokens can grant any permission of the user, so Terraform does not create the DNS
+token.
 
 ## Initial deployment order
 
 1. crd: Install Custom Resource Definitions (CRDs), cert-manager and monitoring tools.
-2. storage: Set up storage solutions required for the cluster. (add cloudflare cert to vault)
+2. storage: Set up storage solutions required for the cluster.
 3. db: Deploy database services. (buckets, access keys and databases are created by operators)
 4. network: Configure networking components and services. (CrowdSec LAPI uses the db stage's Postgres)
 5. tools: Install auxiliary tools and services.
@@ -45,28 +52,6 @@ docker/ghcr:
 docker/inf-git:
 
 - profidev: <Password or token for the registry inf-docker.fh-rosenheim.de>
-
-certs/cert-manager:
-
-- cloudflare: <Cloudflare API Token with DNS edit permissions for profidev.io, buerger.sh and the extra app domain> (token requires ip whitelist)
-
-certs/cloudflare:
-
-- ca.crt: <Cloudflare Origin CA Certificate>
-- tls.crt: <Cloudflare Origin CA TLS Certificate>
-- tls.key: <Cloudflare Origin CA TLS Key>
-
-certs/cloudflare-buerger:
-
-- ca.crt: <Cloudflare Origin CA Certificate for buerger.sh>
-- tls.crt: <Cloudflare Origin CA TLS Certificate for buerger.sh>
-- tls.key: <Cloudflare Origin CA TLS Key for buerger.sh>
-
-certs/cloudflare-extra-app:
-
-- ca.crt: <Cloudflare Origin CA Certificate for the extra app domain>
-- tls.crt: <Cloudflare Origin CA TLS Certificate for the extra app domain>
-- tls.key: <Cloudflare Origin CA TLS Key for the extra app domain>
 
 tools/tailscale:
 

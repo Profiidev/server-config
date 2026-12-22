@@ -79,3 +79,9 @@ variable "extra_app_domain" {
   description = "Domain of the extra app, kept out of the repo (secrets.tfvars)"
   type        = string
 }
+
+variable "cloudflare_dns_token" {
+  description = "Cloudflare API token with DNS edit for the zones, used by cert-manager and external-dns"
+  type        = string
+  sensitive   = true
+}

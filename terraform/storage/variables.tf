@@ -71,3 +71,14 @@ variable "vault_global_token_prop" {
   type        = string
   default     = "token"
 }
+
+variable "cloudflare_setup_token" {
+  description = "Cloudflare API token with Zone SSL and Certificates Edit, used to issue the Origin CA certificates"
+  type        = string
+  sensitive   = true
+}
+
+variable "extra_app_domain" {
+  description = "Domain of the extra app, kept out of the repo (secrets.tfvars)"
+  type        = string
+}

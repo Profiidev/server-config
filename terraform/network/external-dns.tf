@@ -37,6 +37,8 @@ spec:
   - extract:
       key: certs/cert-manager
   YAML
+
+  depends_on = [module.cloudflare_dns_token]
 }
 
 module "external_np_external_dns" {

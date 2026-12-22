@@ -16,6 +16,8 @@ spec:
   - extract:
       key: certs/cert-manager
   YAML
+
+  depends_on = [module.cloudflare_dns_token]
 }
 
 resource "kubectl_manifest" "cert_issuer" {
@@ -116,4 +118,14 @@ spec:
             - port: "0"
               protocol: TCP
   YAML
+}
+
+module "cloudflare_dns_token" {
+  source = "../modules/vault-push"
+
+  name = "cert-manager"
+  path = "certs/cert-manager"
+  values = {
+    cloudflare = var.cloudflare_dns_token
+  }
 }
