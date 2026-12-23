@@ -113,6 +113,33 @@ spec:
             - hosts:
                 - kuiper.profidev.io
               secretName: ${var.cloudflare_cert_var}
+        # Own host without the Cloudflare proxy, it limits uploads to 100 MB and docker pushes a layer in one request
+        registry:
+          enabled: true
+          host: registry.profidev.io
+          annotations:
+            cert-manager.io/cluster-issuer: ${var.cert_issuer_prod}
+            external-dns.kubernetes.io/ingress-hostname-source: annotation-only
+            external-dns.kubernetes.io/hostname: registry.profidev.io
+            external-dns.kubernetes.io/target: cluster.profidev.io
+          tls:
+            - hosts:
+                - registry.profidev.io
+              secretName: kuiper-registry-tls
+          s3:
+            existingSecret: ${module.kuiper_registry_s3.secret_name}
+            endpoint: http://garage.garage.svc.cluster.local:3900
+            region: garage
+            bucket: kuiper-registry
+            secure: false
+          extraEgress:
+            - toEndpoints:
+                - matchLabels:
+                    k8s:io.kubernetes.pod.namespace: garage
+              toPorts:
+                - ports:
+                    - port: "3900"
+                      protocol: TCP
   destination:
     server: https://kubernetes.default.svc
     namespace: ${var.kuiper_ns}
@@ -128,7 +155,7 @@ spec:
       - PrunePropagationPolicy=foreground
   YAML
 
-  depends_on = [kubernetes_namespace_v1.kuiper, module.kuiper_secrets]
+  depends_on = [kubernetes_namespace_v1.kuiper, module.kuiper_secrets, module.kuiper_registry_s3]
 }
 
 # The chart allows 443 and the API server, mail needs SMTP
@@ -201,6 +228,24 @@ module "kuiper_oidc" {
 
   client_id_key     = "OIDC_CLIENT_ID"
   client_secret_key = "OIDC_CLIENT_SECRET"
+
+  depends_on = [kubernetes_namespace_v1.kuiper]
+}
+
+# Needs var.kuiper_ns in garage_key_namespaces and the kuiper-registry bucket of the db stage
+module "kuiper_registry_s3" {
+  source = "../modules/garage-key"
+
+  name      = "kuiper-registry-s3"
+  namespace = var.kuiper_ns
+  buckets   = ["kuiper-registry"]
+
+  # Zot reads the AWS SDK variables, endpoint and region are in its config
+  secret_template = {
+    accessKeyIdKey     = "AWS_ACCESS_KEY_ID"
+    secretAccessKeyKey = "AWS_SECRET_ACCESS_KEY"
+    includeRegion      = false
+  }
 
   depends_on = [kubernetes_namespace_v1.kuiper]
 }
