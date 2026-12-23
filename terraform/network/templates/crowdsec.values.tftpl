@@ -164,6 +164,15 @@ appsec:
           - filter: req.Host == 'gluon.profidev.io' && req.URL.Path startsWith '/api/v1/'
             apply:
               - ExemptFromChallenge("gluon")
+          # Kuiper: API for the UI's XHR and websocket, deploy webhooks from CI, the registry
+          # token endpoint docker, podman and the kubelet log in at
+          - filter: req.Host == 'kuiper.profidev.io' && req.URL.Path startsWith '/api/'
+            apply:
+              - ExemptFromChallenge("kuiper")
+          # Kuiper registry (Zot): docker, podman and the kubelet only
+          - filter: req.Host == 'registry.profidev.io'
+            apply:
+              - ExemptFromChallenge("kuiper-registry")
           # Extra app: filter kept out of the repo (secrets.tfvars)
           - filter: ${jsonencode(extra_app_filter)}
             apply:
@@ -245,6 +254,15 @@ config:
             # CLI connectivity + token validation calls
             - "evt.Meta.http_path == '/api/cache/test' and evt.Meta.http_verb == 'GET'"
             - "evt.Meta.http_path == '/api/auth/test_token' and evt.Meta.http_verb == 'GET'"
+      kuiper-registry-whitelist.yaml: |
+        name: kuiper/registry_whitelist
+        description: "Requests that are expected for the Kuiper registry"
+        whitelist:
+          reason: "OCI registry traffic"
+          expression:
+            # docker push HEADs every layer and gets a 404 for new ones, clients start without
+            # credentials and get a 401: both look like probing on unique paths
+            - "evt.Meta.target_fqdn == 'registry.profidev.io' and evt.Meta.http_path startsWith '/v2/'"
       hibernation-appsec-whitelist.yaml: |
         name: hibernation/appsec_whitelist
         description: "AppSec events for expected nix binary cache + CI push traffic"
