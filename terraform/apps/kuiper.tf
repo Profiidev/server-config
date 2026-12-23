@@ -1,4 +1,7 @@
 locals {
+  kuiper_wildcard_host   = "kuiper.profidev.io"
+  kuiper_wildcard_secret = "kuiper-wildcard-tls"
+
   kuiper_config = {
     SITE_URL             = "https://kuiper.profidev.io"
     ADMIN_GROUP          = "Kuiper Admin"
@@ -31,6 +34,10 @@ locals {
     "CertProvider/cloudflare" = {
       default        = true
       existingSecret = { secretName = var.cloudflare_cert_var, clientAuthCaSecret = var.cloudflare_ca_cert_var }
+    }
+    # Quick apps at <app>.kuiper.profidev.io: the wildcard certificate below, no DnsProvider needed
+    "CertProvider/kuiper-wildcard" = {
+      existingSecret = { secretName = local.kuiper_wildcard_secret }
     }
     "CertProvider/letsencrypt" = {
       certManager = { issuer = var.cert_issuer_prod }
@@ -271,4 +278,48 @@ module "kuiper_secrets" {
   values = {
     SMTP_PASSWORD = var.smtp_password
   }
+}
+
+# Quick apps: <app>.kuiper.profidev.io resolves without a record of its own. Not proxied, Cloudflare's free
+# edge certificate covers only one level below the zone; Traefik serves the Let's Encrypt wildcard instead.
+resource "kubectl_manifest" "kuiper_wildcard_dns" {
+  yaml_body = <<YAML
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: kuiper-wildcard
+  namespace: ${var.kuiper_ns}
+spec:
+  endpoints:
+    - dnsName: "*.${local.kuiper_wildcard_host}"
+      recordType: CNAME
+      targets:
+        - cluster.profidev.io
+      providerSpecific:
+        - name: cloudflare/proxied
+          value: "false"
+  YAML
+
+  depends_on = [kubernetes_namespace_v1.kuiper]
+}
+
+# In the apps namespace, where CertProvider/kuiper-wildcard reads it
+resource "kubectl_manifest" "kuiper_wildcard_cert" {
+  yaml_body = <<YAML
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kuiper-wildcard
+  namespace: ${var.kuiper_apps_ns}
+spec:
+  secretName: ${local.kuiper_wildcard_secret}
+  dnsNames:
+    - "*.${local.kuiper_wildcard_host}"
+  issuerRef:
+    kind: ClusterIssuer
+    name: ${var.cert_issuer_prod}
+  YAML
+
+  # Argo CD creates the apps namespace with the chart
+  depends_on = [terraform_data.wait_for_kuiper_crds]
 }
