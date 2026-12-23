@@ -18,6 +18,7 @@ locals {
     SMTP_FROM_NAME       = "Kuiper"
     SMTP_ENABLED         = "true"
     SMTP_USE_TLS         = "false"
+    TRUSTED_PROXIES      = module.cloudflare_ips.trusted_proxies
   }
 
   # Cluster-scoped, the apps in var.kuiper_apps_ns pick one per kind, the default if they name none
@@ -213,6 +214,10 @@ resource "kubectl_manifest" "kuiper_provider" {
   })
 
   depends_on = [terraform_data.wait_for_kuiper_crds]
+}
+
+module "cloudflare_ips" {
+  source = "../modules/cloudflare-ips"
 }
 
 module "kuiper_oidc" {

@@ -9,6 +9,7 @@ locals {
     SMTP_FROM_NAME    = "Positron"
     SMTP_ENABLED      = "true"
     SMTP_USE_TLS      = "false"
+    TRUSTED_PROXIES   = module.cloudflare_ips.trusted_proxies
   }
 }
 
@@ -157,6 +158,10 @@ resource "null_resource" "wait_for_positron_crds" {
   }
 
   depends_on = [null_resource.wait_for_positron]
+}
+
+module "cloudflare_ips" {
+  source = "../modules/cloudflare-ips"
 }
 
 module "positron_s3" {
