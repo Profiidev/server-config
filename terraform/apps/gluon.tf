@@ -82,11 +82,12 @@ spec:
           match = { event_name = "workflow_run", job_workflow_ref = { regex = 'Profiidev/[^/]+/\.github/workflows/(checks|tests)-publish\.yml@refs/heads/main' } }
 
           # Release workflow on a version tag dispatches the chart bump to helm-charts.
+          # Private repos with outside collaborators never get cross-repo tokens.
           [[profiles]]
           name = "chart-bump"
           repositories = ["Profiidev/helm-charts"]
           permissions = { contents = "write" }
-          match = { ref_type = "tag", job_workflow_ref = { regex = 'Profiidev/[^/]+/\.github/workflows/release\.yml@refs/tags/v.+' } }
+          match = { ref_type = "tag", repository = { not_in = ["Profiidev/fakeacademy-backend", "Profiidev/praktikums-bericht"] }, job_workflow_ref = { regex = 'Profiidev/[^/]+/\.github/workflows/release\.yml@refs/tags/v.+' } }
 
           # Bot automation on pull_request events (auto-merge, tag on merged release PR (ref is main once merged),
           # commit fixes to a PR branch): write access on the PR merge ref.
